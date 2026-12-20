@@ -322,15 +322,16 @@
     return Math.round(Number(normalized)) || 0;
   }
 
+  // Deteksi ketat agar tidak salah menandai item tersedia sebagai HABIS
   function isSoldOutStatus(rawStatus) {
-    const s = String(rawStatus || "Tersedia").trim().toLowerCase();
+    const s = String(rawStatus || "").trim().toLowerCase();
     if (!s || s === "tersedia" || s === "ready" || s === "aktif" || s === "ada") return false;
     return (
-      s.includes("habis") ||
-      s.includes("tidak") ||
+      s === "habis" ||
+      s.startsWith("habis") ||
+      s.includes("tidak tersedia") ||
       s.includes("kosong") ||
-      s.includes("sold") ||
-      s.includes("off") ||
+      s.includes("sold out") ||
       s.includes("nonaktif")
     );
   }
@@ -340,7 +341,8 @@
     if (!url || url.includes("LINK_CSV_GOOGLE_SHEETS_ANDA")) return [];
     const urls = [];
     const sep = url.includes("?") ? "&" : "?";
-    urls.push(`${url}${sep}t=${Date.now()}`);
+    const nonce = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    urls.push(`${url}${sep}t=${nonce}`);
     urls.push(url);
 
     const match = url.match(/\/d\/e\/([^/]+)/);
@@ -348,7 +350,7 @@
       const gidMatch = url.match(/[?&]gid=(\d+)/);
       const gidParam = gidMatch ? `&gid=${gidMatch[1]}` : "";
       const sheetParam = SHEET_TAB_NAME ? `&sheet=${encodeURIComponent(SHEET_TAB_NAME)}` : "";
-      urls.push(`https://docs.google.com/spreadsheets/d/e/${match[1]}/gviz/tq?tqx=out:csv${gidParam}${sheetParam}&t=${Date.now()}`);
+      urls.push(`https://docs.google.com/spreadsheets/d/e/${match[1]}/gviz/tq?tqx=out:csv${gidParam}${sheetParam}&t=${nonce}`);
     }
     return [...new Set(urls)];
   }
@@ -438,7 +440,8 @@
         if (it.soldOut) delete cart[it.id];
       }
 
-      badge.textContent = "Stok Live";
+      const soldCount = items.filter(it => it.soldOut).length;
+      badge.textContent = soldCount > 0 ? `Live • ${soldCount} Habis` : "Stok Live";
       renderAll();
       return { ok: true, newlySoldOut };
     } catch (err) {
