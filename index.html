@@ -39,6 +39,7 @@
       border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.04);
     }
     .card-title { margin: 0 0 12px; font-size: 1rem; font-weight: 700; color: var(--primary-dark); }
+    .card-note { font-size: 0.8rem; color: var(--muted); margin: -6px 0 12px; }
 
     .item-row {
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -46,8 +47,14 @@
     }
     .item-row:last-child { border-bottom: none; }
     .item-row.sold-out { opacity: 0.6; }
+    .item-left { display: flex; align-items: flex-start; gap: 10px; flex: 1; min-width: 0; }
+    .item-thumb {
+      width: 64px; height: 64px; object-fit: cover; border-radius: 10px;
+      border: 1px solid var(--border); flex-shrink: 0; background: #f3f4f6;
+    }
     .item-name { font-weight: 600; font-size: 0.94rem; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .item-desc { font-size: 0.8rem; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+    .item-note { font-size: 0.78rem; color: var(--primary-dark); font-weight: 600; margin-top: 3px; }
     .item-price { font-weight: 700; color: var(--primary); font-size: 0.88rem; margin-top: 4px; }
     .badge-sold {
       background: var(--danger-bg); color: var(--danger-text);
@@ -155,6 +162,7 @@
 <div class="container">
   <div class="card">
     <h2 class="card-title">Paket / Menu Utama</h2>
+    <p class="card-note">Catatan: Level 3 harga 2.000</p>
     <div id="paket-list"><div class="loading-text">Memuat menu terbaru...</div></div>
   </div>
 
@@ -170,11 +178,11 @@
 
   <div class="card">
     <h2 class="card-title">Level Pedas (0 - 3)</h2>
-    <div class="level-grid">
+    <div class="level-grid" onchange="calcTotal()">
       <div><input type="radio" name="level" id="lvl0" value="Level 0 (Original)" checked><label for="lvl0">Level 0<br><small>Original</small></label></div>
       <div><input type="radio" name="level" id="lvl1" value="Level 1 (Sedang)"><label for="lvl1">Level 1<br><small>Sedang</small></label></div>
       <div><input type="radio" name="level" id="lvl2" value="Level 2 (Pedas)"><label for="lvl2">Level 2<br><small>Pedas</small></label></div>
-      <div><input type="radio" name="level" id="lvl3" value="Level 3 (Extra Pedas)"><label for="lvl3">Level 3<br><small>Extra</small></label></div>
+      <div><input type="radio" name="level" id="lvl3" value="Level 3 (Extra Pedas)"><label for="lvl3">Level 3<br><small>+Rp 2.000</small></label></div>
     </div>
   </div>
 
@@ -253,6 +261,8 @@
   const NOMOR_WA_TOKO = "6281378979334";
   const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTdbCQjiV7kz5aa6lGGbtDVGOzgjvEQtYaD9f78MsGhZyFFEYfsnnEQYhxtfLVA7RzQzc-L8TTk7Bp_/pub?gid=0&single=true&output=csv";
   const QRIS_FILE_URL = "qris.jpg";
+  const PAKET_NOTE = "Level 3 harga 2.000";
+  const LEVEL3_FEE = 2000;
   // ========================================================
 
   let items = [];
@@ -344,6 +354,7 @@
       const iDesc = header.indexOf("deskripsi");
       const iHarga = header.indexOf("harga");
       const iStatus = header.indexOf("status stok");
+      const iFoto = header.indexOf("foto");
 
       items = [];
       for (let i = headerIdx + 1; i < rows.length; i++) {
@@ -357,7 +368,8 @@
           name,
           desc: (r[iDesc] || "").trim(),
           price: parseHarga(r[iHarga]),
-          soldOut: status.includes("habis")
+          soldOut: status.includes("habis"),
+          photo: iFoto >= 0 ? (r[iFoto] || "").trim() : ""
         });
       }
       if (!items.length) throw new Error("Daftar menu kosong");
@@ -376,13 +388,13 @@
   }
 
   function renderAll() {
-    renderGroup(items.filter(x => x.category.includes("paket")), "paket-list");
-    renderGroup(items.filter(x => x.category.includes("topping")), "topping-list");
-    renderGroup(items.filter(x => x.category.includes("minuman")), "minuman-list");
+    renderGroup(items.filter(x => x.category.includes("paket")), "paket-list", true);
+    renderGroup(items.filter(x => x.category.includes("topping")), "topping-list", false);
+    renderGroup(items.filter(x => x.category.includes("minuman")), "minuman-list", false);
     calcTotal();
   }
 
-  function renderGroup(list, targetId) {
+  function renderGroup(list, targetId, isPaket) {
     const el = document.getElementById(targetId);
     if (!list.length) {
       el.innerHTML = '<div class="loading-text">Belum ada item di kategori ini.</div>';
@@ -390,15 +402,23 @@
     }
     el.innerHTML = list.map(item => {
       const qty = item.soldOut ? 0 : (cart[item.id] || 0);
+      const photoHtml = item.photo
+        ? `<img class="item-thumb" src="${escapeHtml(item.photo)}" alt="${escapeHtml(item.name)}" loading="lazy" onerror="this.style.display='none'" />`
+        : "";
+      const noteHtml = isPaket ? `<div class="item-note">${escapeHtml(PAKET_NOTE)}</div>` : "";
       return `
         <div class="item-row ${item.soldOut ? "sold-out" : ""}">
-          <div>
-            <div class="item-name">
-              ${escapeHtml(item.name)}
-              ${item.soldOut ? '<span class="badge-sold">HABIS</span>' : ""}
+          <div class="item-left">
+            ${photoHtml}
+            <div>
+              <div class="item-name">
+                ${escapeHtml(item.name)}
+                ${item.soldOut ? '<span class="badge-sold">HABIS</span>' : ""}
+              </div>
+              ${item.desc ? `<div class="item-desc">${escapeHtml(item.desc)}</div>` : ""}
+              ${noteHtml}
+              <div class="item-price">${rupiah(item.price)}</div>
             </div>
-            ${item.desc ? `<div class="item-desc">${escapeHtml(item.desc)}</div>` : ""}
-            <div class="item-price">${rupiah(item.price)}</div>
           </div>
           <div class="qty-box">
             <button class="qty-btn" ${item.soldOut ? "disabled" : ""} onclick="changeQty('${escapeHtml(item.id)}', -1)">-</button>
@@ -415,13 +435,21 @@
     renderAll();
   }
 
+  function getLevelFee(levelVal, itemsTotal) {
+    if (itemsTotal <= 0) return 0;
+    return String(levelVal || "").includes("Level 3") ? LEVEL3_FEE : 0;
+  }
+
   function calcTotal() {
-    let total = 0;
+    let itemsTotal = 0;
     for (const item of items) {
-      if (!item.soldOut && cart[item.id]) total += item.price * cart[item.id];
+      if (!item.soldOut && cart[item.id]) itemsTotal += item.price * cart[item.id];
     }
+    const levelEl = document.querySelector('input[name="level"]:checked');
+    const levelFee = getLevelFee(levelEl ? levelEl.value : "", itemsTotal);
+    const total = itemsTotal + levelFee;
     document.getElementById("total-price").textContent = rupiah(total);
-    return total;
+    return { itemsTotal, levelFee, total };
   }
 
   function toggleAddress() {
@@ -453,7 +481,7 @@
   }
 
   function collectOrder() {
-    const total = calcTotal();
+    const { itemsTotal, levelFee, total } = calcTotal();
     if (total <= 0) { alert("Pilih minimal 1 item yang tersedia."); return null; }
     const name = document.getElementById("cust-name").value.trim();
     if (!name) { alert("Isi nama pemesan."); return null; }
@@ -474,7 +502,7 @@
         });
       }
     }
-    return { name, delivery, address, level, note, payment, selected, total };
+    return { name, delivery, address, level, note, payment, selected, itemsTotal, levelFee, total };
   }
 
   function openPreview() {
@@ -492,13 +520,23 @@
     `;
     document.getElementById("preview-meta").innerHTML = metaHtml;
 
-    document.getElementById("preview-list").innerHTML = order.selected.map(s => `
+    let listHtml = order.selected.map(s => `
       <div class="preview-item">
         <span>${escapeHtml(s.name)} x${s.qty}</span>
         <strong>${rupiah(s.subtotal)}</strong>
       </div>
     `).join("");
 
+    if (order.levelFee > 0) {
+      listHtml += `
+        <div class="preview-item">
+          <span>Biaya Level 3 (Extra Pedas)</span>
+          <strong>${rupiah(order.levelFee)}</strong>
+        </div>
+      `;
+    }
+
+    document.getElementById("preview-list").innerHTML = listHtml;
     document.getElementById("preview-total").textContent = rupiah(order.total);
     document.getElementById("preview-modal").classList.add("open");
   }
@@ -512,6 +550,8 @@
     if (!order) return;
 
     const lines = order.selected.map(s => `- ${s.name} x${s.qty} = ${rupiah(s.subtotal)}`);
+    if (order.levelFee > 0) lines.push(`- Biaya Level 3 = ${rupiah(order.levelFee)}`);
+
     let msg = `*PESANAN SEBLAK PRASMANAN GNC*\nNama: ${order.name}\nPengambilan: ${order.delivery}\n`;
     if (order.delivery.includes("Delivery")) msg += `Alamat: ${order.address}\n`;
     msg += `Level Pedas: ${order.level}\n`;
