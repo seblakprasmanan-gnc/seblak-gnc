@@ -115,6 +115,7 @@
       background: #16a34a; color: #fff; border: none; border-radius: 12px;
       padding: 12px 16px; font-size: 0.92rem; font-weight: 700; cursor: pointer;
     }
+    .btn-preview:disabled { opacity: 0.6; cursor: not-allowed; }
     .loading-text { font-size: 0.85rem; color: var(--muted); text-align: center; padding: 12px 0; line-height: 1.5; word-break: break-word; }
     .retry-btn {
       margin-top: 8px; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--primary);
@@ -154,6 +155,7 @@
       flex: 1.5; padding: 11px; border-radius: 10px; border: none;
       background: #16a34a; color: #fff; font-weight: 700; cursor: pointer;
     }
+    .btn-confirm-wa:disabled { opacity: 0.6; cursor: not-allowed; }
   </style>
 </head>
 <body>
@@ -240,7 +242,7 @@
       <div class="total-label">Total Tagihan</div>
       <div class="total-val" id="total-price">Rp 0</div>
     </div>
-    <button class="btn-preview" onclick="openPreview()">Preview Pesanan</button>
+    <button class="btn-preview" id="btn-preview" onclick="openPreview()">Preview Pesanan</button>
   </div>
 </div>
 
@@ -255,7 +257,7 @@
     </div>
     <div class="modal-actions">
       <button type="button" class="btn-edit" onclick="closePreview()">Kembali Edit</button>
-      <button type="button" class="btn-confirm-wa" onclick="checkoutWA()">Kirim ke WhatsApp</button>
+      <button type="button" class="btn-confirm-wa" id="btn-confirm-wa" onclick="checkoutWA()">Kirim ke WhatsApp</button>
     </div>
   </div>
 </div>
@@ -282,6 +284,10 @@
 
   function escapeHtml(s) {
     return String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+  }
+
+  function normalizeName(s) {
+    return String(s || "").trim().toLowerCase();
   }
 
   function detectDelimiter(text) {
@@ -316,6 +322,19 @@
     return Math.round(Number(normalized)) || 0;
   }
 
+  function isSoldOutStatus(rawStatus) {
+    const s = String(rawStatus || "Tersedia").trim().toLowerCase();
+    if (!s || s === "tersedia" || s === "ready" || s === "aktif" || s === "ada") return false;
+    return (
+      s.includes("habis") ||
+      s.includes("tidak") ||
+      s.includes("kosong") ||
+      s.includes("sold") ||
+      s.includes("off") ||
+      s.includes("nonaktif")
+    );
+  }
+
   function buildCandidateUrls(rawUrl) {
     const url = (rawUrl || "").trim();
     if (!url || url.includes("LINK_CSV_GOOGLE_SHEETS_ANDA")) return [];
@@ -324,7 +343,6 @@
     urls.push(`${url}${sep}t=${Date.now()}`);
     urls.push(url);
 
-    // Fallback gviz CSV jika link /pub/d/e/2PACX-... tersedia
     const match = url.match(/\/d\/e\/([^/]+)/);
     if (match && match[1]) {
       const gidMatch = url.match(/[?&]gid=(\d+)/);
@@ -355,9 +373,9 @@
     throw lastErr;
   }
 
-  async function loadFromSheet() {
+  async function loadFromSheet(silent = false) {
     const badge = document.getElementById("sync-status");
-    badge.textContent = "Memuat...";
+    if (!silent) badge.textContent = "Memuat...";
     try {
       const csv = await fetchCsvWithFallback(SHEET_CSV_URL);
       const rows = parseCSV(csv);
@@ -374,36 +392,68 @@
       const iStatus = header.indexOf("status stok");
       const iFoto = header.indexOf("foto");
 
-      items = [];
+      const seenIds = new Set();
+      const nextItems = [];
       for (let i = headerIdx + 1; i < rows.length; i++) {
         const r = rows[i];
         const name = (r[iNama] || "").trim();
         if (!name || name.toLowerCase() === "nama menu") continue;
-        const status = (r[iStatus] || "Tersedia").trim().toLowerCase();
-        items.push({
-          id: (r[iId] || "item" + i).trim(),
+
+        let id = (r[iId] || "").trim();
+        if (!id || seenIds.has(id)) {
+          id = `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${i}`;
+        }
+        seenIds.add(id);
+
+        const soldOut = isSoldOutStatus(r[iStatus]);
+        nextItems.push({
+          id,
           category: (r[iKat] || "Topping").trim().toLowerCase(),
           name,
           desc: (r[iDesc] || "").trim(),
           price: parseHarga(r[iHarga]),
-          soldOut: status.includes("habis"),
+          soldOut,
           photo: iFoto >= 0 ? (r[iFoto] || "").trim() : ""
         });
       }
-      if (!items.length) throw new Error("Daftar menu kosong");
+      if (!nextItems.length) throw new Error("Daftar menu kosong");
+
+      // Cek item di keranjang yang baru saja habis di spreadsheet
+      const newlySoldOut = [];
+      for (const oldItem of items) {
+        if (cart[oldItem.id] > 0) {
+          const match = nextItems.find(
+            n => n.id === oldItem.id || normalizeName(n.name) === normalizeName(oldItem.name)
+          );
+          if (!match || match.soldOut) {
+            newlySoldOut.push(oldItem.name);
+            delete cart[oldItem.id];
+            if (match) delete cart[match.id];
+          }
+        }
+      }
+
+      items = nextItems;
+      for (const it of items) {
+        if (it.soldOut) delete cart[it.id];
+      }
 
       badge.textContent = "Stok Live";
       renderAll();
+      return { ok: true, newlySoldOut };
     } catch (err) {
       badge.textContent = "Gagal Sinkron";
       console.error(err);
-      const msg = `Gagal memuat menu (${escapeHtml(err.message || "cek link CSV")}). Pastikan tab ${escapeHtml(SHEET_TAB_NAME)} sudah di-Publish sebagai CSV.`;
-      document.getElementById("paket-list").innerHTML =
-        `<div class="loading-text">${msg}<br>` +
-        `<a class="csv-link" href="${escapeHtml(SHEET_CSV_URL)}" target="_blank" rel="noopener">Tes Buka Link CSV</a><br>` +
-        `<button class="retry-btn" onclick="loadFromSheet()">Coba Lagi</button></div>`;
-      document.getElementById("topping-list").innerHTML = "";
-      document.getElementById("minuman-list").innerHTML = "";
+      if (!silent) {
+        const msg = `Gagal memuat menu (${escapeHtml(err.message || "cek link CSV")}). Pastikan tab ${escapeHtml(SHEET_TAB_NAME)} sudah di-Publish sebagai CSV.`;
+        document.getElementById("paket-list").innerHTML =
+          `<div class="loading-text">${msg}<br>` +
+          `<a class="csv-link" href="${escapeHtml(SHEET_CSV_URL)}" target="_blank" rel="noopener">Tes Buka Link CSV</a><br>` +
+          `<button class="retry-btn" onclick="loadFromSheet()">Coba Lagi</button></div>`;
+        document.getElementById("topping-list").innerHTML = "";
+        document.getElementById("minuman-list").innerHTML = "";
+      }
+      return { ok: false, newlySoldOut: [] };
     }
   }
 
@@ -534,7 +584,28 @@
     return { name, delivery, address, level, note, payment, selected, itemsTotal, levelFee, total };
   }
 
-  function openPreview() {
+  async function openPreview() {
+    const orderAwal = collectOrder();
+    if (!orderAwal) return;
+
+    const btn = document.getElementById("btn-preview");
+    const labelAsli = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "Cek Stok...";
+
+    const sync = await loadFromSheet(true);
+
+    btn.disabled = false;
+    btn.textContent = labelAsli;
+
+    if (sync.ok && sync.newlySoldOut.length > 0) {
+      closePreview();
+      alert(
+        `Maaf, stok baru saja diupdate di spreadsheet.\nItem berikut sudah HABIS dan dihapus dari pesanan:\n- ${sync.newlySoldOut.join("\n- ")}\n\nSilakan periksa kembali menu Anda.`
+      );
+      return;
+    }
+
     const order = collectOrder();
     if (!order) return;
     pendingOrder = order;
@@ -577,8 +648,26 @@
     document.getElementById("preview-modal").classList.remove("open");
   }
 
-  function checkoutWA() {
-    const order = pendingOrder || collectOrder();
+  async function checkoutWA() {
+    const confirmBtn = document.getElementById("btn-confirm-wa");
+    const labelAsli = confirmBtn.textContent;
+    confirmBtn.disabled = true;
+    confirmBtn.textContent = "Cek Stok...";
+
+    const sync = await loadFromSheet(true);
+
+    confirmBtn.disabled = false;
+    confirmBtn.textContent = labelAsli;
+
+    if (sync.ok && sync.newlySoldOut.length > 0) {
+      closePreview();
+      alert(
+        `Stok baru saja berubah saat Anda akan mengirim pesanan.\nItem berikut sudah HABIS:\n- ${sync.newlySoldOut.join("\n- ")}\n\nPesanan belum dikirim ke WhatsApp.`
+      );
+      return;
+    }
+
+    const order = collectOrder() || pendingOrder;
     if (!order) return;
 
     const lines = order.selected.map(s => {
@@ -594,6 +683,7 @@
     msg += `\n*Rincian:*\n${lines.join("\n")}\n\n*Total: ${rupiah(order.total)}*\nPembayaran: ${order.payment}`;
     if (order.payment === "QRIS") msg += `\n_(Bukti transfer QRIS menyusul)_`;
 
+    pendingOrder = null;
     closePreview();
     window.open(`https://wa.me/${NOMOR_WA_TOKO}?text=${encodeURIComponent(msg)}`, "_blank");
   }
