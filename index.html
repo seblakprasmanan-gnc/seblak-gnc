@@ -214,7 +214,7 @@
     </div>
     <div class="form-group">
       <label>Catatan Tambahan (Opsional)</label>
-      <input type="text" id="cust-note" placeholder="Contoh: Kuah banyak, pisah sambal" />
+      <input type="text" id="cust-note" placeholder="Catatan" />
     </div>
   </div>
 
@@ -494,7 +494,7 @@
         : "";
       const noteValue = escapeHtml(itemNotes[item.id] || "");
       const noteInputHtml = showNoteInput
-        ? `<input type="text" class="item-note-input" placeholder="Catatan paket (cth: level 3, kuah dikit)" value="${noteValue}" ${item.soldOut ? "disabled" : ""} oninput="updateItemNote('${escapeHtml(item.id)}', this.value)" />`
+        ? `<input type="text" class="item-note-input" placeholder="Catatan" value="${noteValue}" ${item.soldOut ? "disabled" : ""} oninput="updateItemNote('${escapeHtml(item.id)}', this.value)" />`
         : "";
       return `
         <div class="item-row ${item.soldOut ? "sold-out" : ""}">
