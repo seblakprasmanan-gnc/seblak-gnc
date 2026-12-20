@@ -31,7 +31,7 @@
     .sync-badge {
       background: rgba(255,255,255,0.2); padding: 4px 10px;
       border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap;
-      border: 1px solid rgba(255,255,255,0.25);
+      border: 1px solid rgba(255,255,255,0.25); color: #fff; cursor: pointer;
     }
 
     .container { max-width: 680px; margin: 0 auto; padding: 14px; }
@@ -268,6 +268,8 @@
   // PENGATURAN TOKO
   // ========================================================
   const NOMOR_WA_TOKO = "6281378979334";
+  // Opsional: isi URL Web App Google Apps Script jika ingin sinkron instan tanpa delay CDN CSV
+  const APPS_SCRIPT_URL = "";
   const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTdbCQjiV7kz5aa6lGGbtDVGOzgjvEQtYaD9f78MsGhZyFFEYfsnnEQYhxtfLVA7RzQzc-L8TTk7Bp_/pub?gid=0&single=true&output=csv";
   const SHEET_TAB_NAME = "Menu_Stok";
   const QRIS_FILE_URL = "qris.jpg";
@@ -339,26 +341,73 @@
   function buildCandidateUrls(rawUrl) {
     const url = (rawUrl || "").trim();
     if (!url || url.includes("LINK_CSV_GOOGLE_SHEETS_ANDA")) return [];
-    const urls = [];
     const nonce = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-
-    // Prioritaskan gviz CSV terlebih dahulu agar perubahan stok lebih cepat terbaca
-    const match = url.match(/\/d\/e\/([^/]+)/);
-    if (match && match[1]) {
-      const gidMatch = url.match(/[?&]gid=(\d+)/);
-      const gidParam = gidMatch ? `&gid=${gidMatch[1]}` : "";
-      const sheetParam = SHEET_TAB_NAME ? `&sheet=${encodeURIComponent(SHEET_TAB_NAME)}` : "";
-      urls.push(`https://docs.google.com/spreadsheets/d/e/${match[1]}/gviz/tq?tqx=out:csv${gidParam}${sheetParam}&cachebust=${nonce}`);
-    }
-
     const sep = url.includes("?") ? "&" : "?";
-    urls.push(`${url}${sep}t=${nonce}`);
-    urls.push(url);
-    return [...new Set(urls)];
+    return [...new Set([`${url}${sep}cachebust=${nonce}`, url])];
   }
 
-  async function fetchCsvWithFallback(rawUrl) {
-    const urls = buildCandidateUrls(rawUrl);
+  function rowsToItems(rows) {
+    const headerIdx = rows.findIndex(r => r.some(c => String(c || "").trim().toLowerCase() === "nama menu"));
+    if (headerIdx === -1) throw new Error("Header 'Nama Menu' tidak ditemukan");
+
+    const header = rows[headerIdx].map(h => String(h || "").trim().toLowerCase());
+    const iId = header.indexOf("id");
+    const iKat = header.indexOf("kategori");
+    const iNama = header.indexOf("nama menu");
+    const iDesc = header.indexOf("deskripsi");
+    const iHarga = header.indexOf("harga");
+    const iStatus = header.indexOf("status stok");
+    const iFoto = header.indexOf("foto");
+
+    const seenIds = new Set();
+    const nextItems = [];
+    for (let i = headerIdx + 1; i < rows.length; i++) {
+      const r = rows[i];
+      const name = String(r[iNama] || "").trim();
+      if (!name || name.toLowerCase() === "nama menu") continue;
+
+      let id = String(r[iId] || "").trim();
+      if (!id || seenIds.has(id)) {
+        id = `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${i}`;
+      }
+      seenIds.add(id);
+
+      const soldOut = isSoldOutStatus(r[iStatus]);
+      nextItems.push({
+        id,
+        category: String(r[iKat] || "Topping").trim().toLowerCase(),
+        name,
+        desc: String(r[iDesc] || "").trim(),
+        price: parseHarga(r[iHarga]),
+        soldOut,
+        photo: iFoto >= 0 ? String(r[iFoto] || "").trim() : ""
+      });
+    }
+    if (!nextItems.length) throw new Error("Daftar menu kosong");
+    return nextItems;
+  }
+
+  async function fetchMenuRows() {
+    const scriptUrl = (APPS_SCRIPT_URL || "").trim();
+    if (scriptUrl) {
+      const sep = scriptUrl.includes("?") ? "&" : "?";
+      const res = await fetch(`${scriptUrl}${sep}sheet=${encodeURIComponent(SHEET_TAB_NAME)}&t=${Date.now()}`, {
+        cache: "no-store",
+        mode: "cors"
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (Array.isArray(data.rows)) return data.rows;
+      if (Array.isArray(data.items)) {
+        return [
+          ["ID", "Kategori", "Nama Menu", "Deskripsi", "Harga", "Status Stok", "Foto"],
+          ...data.items.map(it => [it.id, it.category, it.name, it.desc, it.price, it.status, it.photo])
+        ];
+      }
+      throw new Error("Format JSON Apps Script tidak dikenali");
+    }
+
+    const urls = buildCandidateUrls(SHEET_CSV_URL);
     if (!urls.length) throw new Error("SHEET_CSV_URL belum diisi");
     let lastErr;
     for (const u of urls) {
@@ -369,7 +418,7 @@
         if (/<!doctype html|<html/i.test(text.slice(0, 300))) {
           throw new Error("Respons berupa HTML (cek Publish to web tab Menu_Stok)");
         }
-        return text;
+        return parseCSV(text);
       } catch (err) {
         lastErr = err;
       }
@@ -381,46 +430,8 @@
     const badge = document.getElementById("sync-status");
     if (!silent) badge.textContent = "Memuat...";
     try {
-      const csv = await fetchCsvWithFallback(SHEET_CSV_URL);
-      const rows = parseCSV(csv);
-
-      const headerIdx = rows.findIndex(r => r.some(c => c.trim().toLowerCase() === "nama menu"));
-      if (headerIdx === -1) throw new Error("Header 'Nama Menu' tidak ditemukan di CSV");
-
-      const header = rows[headerIdx].map(h => h.trim().toLowerCase());
-      const iId = header.indexOf("id");
-      const iKat = header.indexOf("kategori");
-      const iNama = header.indexOf("nama menu");
-      const iDesc = header.indexOf("deskripsi");
-      const iHarga = header.indexOf("harga");
-      const iStatus = header.indexOf("status stok");
-      const iFoto = header.indexOf("foto");
-
-      const seenIds = new Set();
-      const nextItems = [];
-      for (let i = headerIdx + 1; i < rows.length; i++) {
-        const r = rows[i];
-        const name = (r[iNama] || "").trim();
-        if (!name || name.toLowerCase() === "nama menu") continue;
-
-        let id = (r[iId] || "").trim();
-        if (!id || seenIds.has(id)) {
-          id = `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${i}`;
-        }
-        seenIds.add(id);
-
-        const soldOut = isSoldOutStatus(r[iStatus]);
-        nextItems.push({
-          id,
-          category: (r[iKat] || "Topping").trim().toLowerCase(),
-          name,
-          desc: (r[iDesc] || "").trim(),
-          price: parseHarga(r[iHarga]),
-          soldOut,
-          photo: iFoto >= 0 ? (r[iFoto] || "").trim() : ""
-        });
-      }
-      if (!nextItems.length) throw new Error("Daftar menu kosong");
+      const rows = await fetchMenuRows();
+      const nextItems = rowsToItems(rows);
 
       const newlySoldOut = [];
       for (const oldItem of items) {
@@ -443,14 +454,15 @@
 
       const soldCount = items.filter(it => it.soldOut).length;
       const jam = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-      badge.textContent = soldCount > 0 ? `Live ${jam} • ${soldCount} Habis` : `Live ${jam}`;
+      const modeLabel = APPS_SCRIPT_URL.trim() ? "Apps" : "CSV";
+      badge.textContent = soldCount > 0 ? `${modeLabel} ${jam} • ${soldCount} Habis` : `${modeLabel} ${jam}`;
       renderAll();
       return { ok: true, newlySoldOut };
     } catch (err) {
       badge.textContent = "Gagal Sinkron";
       console.error(err);
       if (!silent) {
-        const msg = `Gagal memuat menu (${escapeHtml(err.message || "cek link CSV")}). Pastikan tab ${escapeHtml(SHEET_TAB_NAME)} sudah di-Publish sebagai CSV.`;
+        const msg = `Gagal memuat menu (${escapeHtml(err.message || "cek sumber data")}). Pastikan tab ${escapeHtml(SHEET_TAB_NAME)} sudah di-Publish sebagai CSV.`;
         document.getElementById("paket-list").innerHTML =
           `<div class="loading-text">${msg}<br>` +
           `<a class="csv-link" href="${escapeHtml(SHEET_CSV_URL)}" target="_blank" rel="noopener">Tes Buka Link CSV</a><br>` +
