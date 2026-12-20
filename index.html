@@ -39,29 +39,34 @@
       border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.04);
     }
     .card-title { margin: 0 0 12px; font-size: 1rem; font-weight: 700; color: var(--primary-dark); }
-    .card-note { font-size: 0.8rem; color: var(--muted); margin: -6px 0 12px; }
 
     .item-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
       padding: 10px 0; border-bottom: 1px solid var(--border);
     }
     .item-row:last-child { border-bottom: none; }
     .item-row.sold-out { opacity: 0.6; }
     .item-left { display: flex; align-items: flex-start; gap: 10px; flex: 1; min-width: 0; }
+    .item-info { flex: 1; min-width: 0; }
     .item-thumb {
       width: 64px; height: 64px; object-fit: cover; border-radius: 10px;
       border: 1px solid var(--border); flex-shrink: 0; background: #f3f4f6;
     }
     .item-name { font-weight: 600; font-size: 0.94rem; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .item-desc { font-size: 0.8rem; color: var(--muted); margin-top: 2px; line-height: 1.35; }
-    .item-note { font-size: 0.78rem; color: var(--primary-dark); font-weight: 600; margin-top: 3px; }
     .item-price { font-weight: 700; color: var(--primary); font-size: 0.88rem; margin-top: 4px; }
+    .item-note-input {
+      width: 100%; margin-top: 8px; padding: 8px 10px;
+      border: 1px solid var(--border); border-radius: 8px; font-size: 0.82rem;
+      background: #fafafa; color: var(--text);
+    }
+    .item-note-input:focus { outline: none; border-color: var(--primary); background: #fff; }
     .badge-sold {
       background: var(--danger-bg); color: var(--danger-text);
       font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 999px;
     }
 
-    .qty-box { display: flex; align-items: center; gap: 8px; }
+    .qty-box { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .qty-btn {
       width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--primary);
       background: #fff; color: var(--primary); font-size: 1.1rem; font-weight: 700; cursor: pointer;
@@ -134,6 +139,7 @@
       padding: 10px 0; margin-bottom: 12px; font-size: 0.88rem;
     }
     .preview-item { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; }
+    .preview-item-note { font-size: 0.78rem; color: var(--muted); padding: 0 0 6px 8px; }
     .preview-total {
       display: flex; justify-content: space-between; font-size: 1.05rem; font-weight: 800;
       color: var(--primary-dark); margin-bottom: 14px;
@@ -162,7 +168,6 @@
 <div class="container">
   <div class="card">
     <h2 class="card-title">Paket / Menu Utama</h2>
-    <p class="card-note">Catatan: Level 3 harga 2.000</p>
     <div id="paket-list"><div class="loading-text">Memuat menu terbaru...</div></div>
   </div>
 
@@ -204,7 +209,7 @@
       <textarea id="cust-address" rows="2" placeholder="Contoh: Perum Green Nongsa City Blok ..."></textarea>
     </div>
     <div class="form-group">
-      <label>Catatan (Opsional)</label>
+      <label>Catatan Tambahan (Opsional)</label>
       <input type="text" id="cust-note" placeholder="Contoh: Kuah banyak, pisah sambal" />
     </div>
   </div>
@@ -261,309 +266,8 @@
   const NOMOR_WA_TOKO = "6281378979334";
   const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTdbCQjiV7kz5aa6lGGbtDVGOzgjvEQtYaD9f78MsGhZyFFEYfsnnEQYhxtfLVA7RzQzc-L8TTk7Bp_/pub?gid=0&single=true&output=csv";
   const QRIS_FILE_URL = "qris.jpg";
-  const PAKET_NOTE = "Level 3 harga 2.000";
   const LEVEL3_FEE = 2000;
   // ========================================================
 
   let items = [];
-  let cart = {};
-  let pendingOrder = null;
-
-  function rupiah(n) {
-    return "Rp " + Number(n || 0).toLocaleString("id-ID");
-  }
-
-  function escapeHtml(s) {
-    return String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
-  }
-
-  function detectDelimiter(text) {
-    const firstLine = (text.split(/\r?\n/)[0] || "");
-    const commas = (firstLine.match(/,/g) || []).length;
-    const semis = (firstLine.match(/;/g) || []).length;
-    return semis > commas ? ";" : ",";
-  }
-
-  function parseCSV(text) {
-    const delim = detectDelimiter(text);
-    const rows = [];
-    let row = [], cell = "", inQuotes = false;
-    for (let i = 0; i < text.length; i++) {
-      const ch = text[i], next = text[i + 1];
-      if (ch === '"' && inQuotes && next === '"') { cell += '"'; i++; }
-      else if (ch === '"') { inQuotes = !inQuotes; }
-      else if (ch === delim && !inQuotes) { row.push(cell); cell = ""; }
-      else if ((ch === '\n' || ch === '\r') && !inQuotes) {
-        if (ch === '\r' && next === '\n') i++;
-        row.push(cell); rows.push(row); row = []; cell = "";
-      } else { cell += ch; }
-    }
-    if (cell.length || row.length) { row.push(cell); rows.push(row); }
-    return rows;
-  }
-
-  function parseHarga(raw) {
-    const cleaned = String(raw || "0").replace(/[^\d.,-]/g, "").trim();
-    if (!cleaned) return 0;
-    const normalized = cleaned.replace(/\.(?=\d{3}(\D|$))/g, "").replace(/,(\d{1,2})$/, ".$1");
-    return Math.round(Number(normalized)) || 0;
-  }
-
-  function buildCandidateUrls(rawUrl) {
-    const url = (rawUrl || "").trim();
-    if (!url || url.includes("LINK_CSV_GOOGLE_SHEETS_ANDA")) return [];
-    const sep = url.includes("?") ? "&" : "?";
-    const bust = `${sep}t=${Date.now()}`;
-    return [url + bust, url];
-  }
-
-  async function fetchCsvWithFallback(rawUrl) {
-    const urls = buildCandidateUrls(rawUrl);
-    if (!urls.length) throw new Error("SHEET_CSV_URL belum diisi");
-    let lastErr;
-    for (const u of urls) {
-      try {
-        const res = await fetch(u, { cache: "no-store" });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const text = await res.text();
-        if (/<!doctype html|<html/i.test(text.slice(0, 300))) {
-          throw new Error("Respons berupa HTML (bukan CSV; cek Publish to web)");
-        }
-        return text;
-      } catch (err) {
-        lastErr = err;
-      }
-    }
-    throw lastErr;
-  }
-
-  async function loadFromSheet() {
-    const badge = document.getElementById("sync-status");
-    badge.textContent = "Memuat...";
-    try {
-      const csv = await fetchCsvWithFallback(SHEET_CSV_URL);
-      const rows = parseCSV(csv);
-
-      const headerIdx = rows.findIndex(r => r.some(c => c.trim().toLowerCase() === "nama menu"));
-      if (headerIdx === -1) throw new Error("Header 'Nama Menu' tidak ditemukan di CSV");
-
-      const header = rows[headerIdx].map(h => h.trim().toLowerCase());
-      const iId = header.indexOf("id");
-      const iKat = header.indexOf("kategori");
-      const iNama = header.indexOf("nama menu");
-      const iDesc = header.indexOf("deskripsi");
-      const iHarga = header.indexOf("harga");
-      const iStatus = header.indexOf("status stok");
-      const iFoto = header.indexOf("foto");
-
-      items = [];
-      for (let i = headerIdx + 1; i < rows.length; i++) {
-        const r = rows[i];
-        const name = (r[iNama] || "").trim();
-        if (!name || name.toLowerCase() === "nama menu") continue;
-        const status = (r[iStatus] || "Tersedia").trim().toLowerCase();
-        items.push({
-          id: (r[iId] || "item" + i).trim(),
-          category: (r[iKat] || "Topping").trim().toLowerCase(),
-          name,
-          desc: (r[iDesc] || "").trim(),
-          price: parseHarga(r[iHarga]),
-          soldOut: status.includes("habis"),
-          photo: iFoto >= 0 ? (r[iFoto] || "").trim() : ""
-        });
-      }
-      if (!items.length) throw new Error("Daftar menu kosong");
-
-      badge.textContent = "Stok Live";
-      renderAll();
-    } catch (err) {
-      badge.textContent = "Gagal Sinkron";
-      console.error(err);
-      const msg = `Gagal memuat menu (${escapeHtml(err.message || "cek link CSV")}). Pastikan tab Menu_Stok sudah di-Publish sebagai CSV.`;
-      document.getElementById("paket-list").innerHTML =
-        `<div class="loading-text">${msg}<br><button class="retry-btn" onclick="loadFromSheet()">Coba Lagi</button></div>`;
-      document.getElementById("topping-list").innerHTML = "";
-      document.getElementById("minuman-list").innerHTML = "";
-    }
-  }
-
-  function renderAll() {
-    renderGroup(items.filter(x => x.category.includes("paket")), "paket-list", true);
-    renderGroup(items.filter(x => x.category.includes("topping")), "topping-list", false);
-    renderGroup(items.filter(x => x.category.includes("minuman")), "minuman-list", false);
-    calcTotal();
-  }
-
-  function renderGroup(list, targetId, isPaket) {
-    const el = document.getElementById(targetId);
-    if (!list.length) {
-      el.innerHTML = '<div class="loading-text">Belum ada item di kategori ini.</div>';
-      return;
-    }
-    el.innerHTML = list.map(item => {
-      const qty = item.soldOut ? 0 : (cart[item.id] || 0);
-      const photoHtml = item.photo
-        ? `<img class="item-thumb" src="${escapeHtml(item.photo)}" alt="${escapeHtml(item.name)}" loading="lazy" onerror="this.style.display='none'" />`
-        : "";
-      const noteHtml = isPaket ? `<div class="item-note">${escapeHtml(PAKET_NOTE)}</div>` : "";
-      return `
-        <div class="item-row ${item.soldOut ? "sold-out" : ""}">
-          <div class="item-left">
-            ${photoHtml}
-            <div>
-              <div class="item-name">
-                ${escapeHtml(item.name)}
-                ${item.soldOut ? '<span class="badge-sold">HABIS</span>' : ""}
-              </div>
-              ${item.desc ? `<div class="item-desc">${escapeHtml(item.desc)}</div>` : ""}
-              ${noteHtml}
-              <div class="item-price">${rupiah(item.price)}</div>
-            </div>
-          </div>
-          <div class="qty-box">
-            <button class="qty-btn" ${item.soldOut ? "disabled" : ""} onclick="changeQty('${escapeHtml(item.id)}', -1)">-</button>
-            <span class="qty-val">${qty}</span>
-            <button class="qty-btn" ${item.soldOut ? "disabled" : ""} onclick="changeQty('${escapeHtml(item.id)}', 1)">+</button>
-          </div>
-        </div>
-      `;
-    }).join("");
-  }
-
-  function changeQty(id, delta) {
-    cart[id] = Math.max(0, (cart[id] || 0) + delta);
-    renderAll();
-  }
-
-  function getLevelFee(levelVal, itemsTotal) {
-    if (itemsTotal <= 0) return 0;
-    return String(levelVal || "").includes("Level 3") ? LEVEL3_FEE : 0;
-  }
-
-  function calcTotal() {
-    let itemsTotal = 0;
-    for (const item of items) {
-      if (!item.soldOut && cart[item.id]) itemsTotal += item.price * cart[item.id];
-    }
-    const levelEl = document.querySelector('input[name="level"]:checked');
-    const levelFee = getLevelFee(levelEl ? levelEl.value : "", itemsTotal);
-    const total = itemsTotal + levelFee;
-    document.getElementById("total-price").textContent = rupiah(total);
-    return { itemsTotal, levelFee, total };
-  }
-
-  function toggleAddress() {
-    const v = document.getElementById("delivery-type").value;
-    document.getElementById("address-wrap").style.display = v.includes("Delivery") ? "block" : "none";
-  }
-
-  function toggleQRIS() {
-    const v = document.getElementById("payment-method").value;
-    document.getElementById("qris-box").style.display = v === "QRIS" ? "block" : "none";
-  }
-
-  async function downloadQRIS() {
-    try {
-      const res = await fetch(QRIS_FILE_URL, { cache: "no-store" });
-      if (!res.ok) throw new Error("File QRIS tidak ditemukan");
-      const blob = await res.blob();
-      const blobUrl = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = blobUrl;
-      a.download = "QRIS-Seblak-Prasmanan-GNC.jpg";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
-    } catch (err) {
-      window.open(QRIS_FILE_URL, "_blank");
-    }
-  }
-
-  function collectOrder() {
-    const { itemsTotal, levelFee, total } = calcTotal();
-    if (total <= 0) { alert("Pilih minimal 1 item yang tersedia."); return null; }
-    const name = document.getElementById("cust-name").value.trim();
-    if (!name) { alert("Isi nama pemesan."); return null; }
-    const delivery = document.getElementById("delivery-type").value;
-    const address = document.getElementById("cust-address").value.trim();
-    if (delivery.includes("Delivery") && !address) { alert("Isi alamat pengiriman."); return null; }
-    const level = document.querySelector('input[name="level"]:checked').value;
-    const note = document.getElementById("cust-note").value.trim();
-    const payment = document.getElementById("payment-method").value;
-
-    const selected = [];
-    for (const item of items) {
-      if (!item.soldOut && cart[item.id] > 0) {
-        selected.push({
-          name: item.name,
-          qty: cart[item.id],
-          subtotal: item.price * cart[item.id]
-        });
-      }
-    }
-    return { name, delivery, address, level, note, payment, selected, itemsTotal, levelFee, total };
-  }
-
-  function openPreview() {
-    const order = collectOrder();
-    if (!order) return;
-    pendingOrder = order;
-
-    let metaHtml = `
-      <div><strong>Nama:</strong> ${escapeHtml(order.name)}</div>
-      <div><strong>Pengambilan:</strong> ${escapeHtml(order.delivery)}</div>
-      ${order.delivery.includes("Delivery") ? `<div><strong>Alamat:</strong> ${escapeHtml(order.address)}</div>` : ""}
-      <div><strong>Level Pedas:</strong> ${escapeHtml(order.level)}</div>
-      <div><strong>Pembayaran:</strong> ${escapeHtml(order.payment)}</div>
-      ${order.note ? `<div><strong>Catatan:</strong> ${escapeHtml(order.note)}</div>` : ""}
-    `;
-    document.getElementById("preview-meta").innerHTML = metaHtml;
-
-    let listHtml = order.selected.map(s => `
-      <div class="preview-item">
-        <span>${escapeHtml(s.name)} x${s.qty}</span>
-        <strong>${rupiah(s.subtotal)}</strong>
-      </div>
-    `).join("");
-
-    if (order.levelFee > 0) {
-      listHtml += `
-        <div class="preview-item">
-          <span>Biaya Level 3 (Extra Pedas)</span>
-          <strong>${rupiah(order.levelFee)}</strong>
-        </div>
-      `;
-    }
-
-    document.getElementById("preview-list").innerHTML = listHtml;
-    document.getElementById("preview-total").textContent = rupiah(order.total);
-    document.getElementById("preview-modal").classList.add("open");
-  }
-
-  function closePreview() {
-    document.getElementById("preview-modal").classList.remove("open");
-  }
-
-  function checkoutWA() {
-    const order = pendingOrder || collectOrder();
-    if (!order) return;
-
-    const lines = order.selected.map(s => `- ${s.name} x${s.qty} = ${rupiah(s.subtotal)}`);
-    if (order.levelFee > 0) lines.push(`- Biaya Level 3 = ${rupiah(order.levelFee)}`);
-
-    let msg = `*PESANAN SEBLAK PRASMANAN GNC*\nNama: ${order.name}\nPengambilan: ${order.delivery}\n`;
-    if (order.delivery.includes("Delivery")) msg += `Alamat: ${order.address}\n`;
-    msg += `Level Pedas: ${order.level}\n`;
-    if (order.note) msg += `Catatan: ${order.note}\n`;
-    msg += `\n*Rincian:*\n${lines.join("\n")}\n\n*Total: ${rupiah(order.total)}*\nPembayaran: ${order.payment}`;
-    if (order.payment === "QRIS") msg += `\n_(Bukti transfer QRIS menyusul)_`;
-
-    closePreview();
-    window.open(`https://wa.me/${NOMOR_WA_TOKO}?text=${encodeURIComponent(msg)}`, "_blank");
-  }
-
-  loadFromSheet();
-</script>
-</body>
-</html>
+  let cart =
