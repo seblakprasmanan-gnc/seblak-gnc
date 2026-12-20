@@ -106,6 +106,19 @@
       background: var(--primary-dark); color: #fff; text-decoration: none;
       font-size: 0.85rem; font-weight: 700; border: none; cursor: pointer;
     }
+    .qris-confirm-label {
+      display: flex; align-items: flex-start; gap: 8px; text-align: left;
+      margin-top: 12px; padding: 10px 12px; border-radius: 10px;
+      background: #fff; border: 1px solid #fecaca; font-size: 0.83rem; font-weight: 600; cursor: pointer;
+    }
+    .qris-confirm-label input { width: auto; margin-top: 2px; flex-shrink: 0; accent-color: var(--primary); }
+
+    .modal-qris-gate {
+      display: none; margin-bottom: 12px; padding: 10px 12px; border-radius: 10px;
+      background: #fff5f5; border: 1px solid #fecaca; font-size: 0.83rem;
+    }
+    .modal-qris-gate label { display: flex; align-items: flex-start; gap: 8px; font-weight: 600; cursor: pointer; }
+    .modal-qris-gate input { width: auto; margin-top: 2px; flex-shrink: 0; accent-color: var(--primary); }
 
     .sticky-bar {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
@@ -161,7 +174,7 @@
       flex: 1.5; padding: 11px; border-radius: 10px; border: none;
       background: #16a34a; color: #fff; font-weight: 700; cursor: pointer;
     }
-    .btn-confirm-wa:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-confirm-wa:disabled { opacity: 0.5; cursor: not-allowed; }
   </style>
 </head>
 <body>
@@ -238,6 +251,10 @@
         <button type="button" class="btn-download-qris" onclick="downloadQRIS()">Download QRIS</button>
       </div>
       <div style="font-size:0.8rem;color:#6b7280;margin-top:6px;">Bayar sesuai total, lalu kirim bukti transfer di WhatsApp.</div>
+      <label class="qris-confirm-label">
+        <input type="checkbox" id="qris-paid-check" onchange="syncQrisGate('form')" />
+        <span>Saya sudah membayar QRIS sesuai total dan siap mengirim bukti transfer di WhatsApp.</span>
+      </label>
     </div>
   </div>
 </div>
@@ -260,6 +277,12 @@
     <div class="preview-total">
       <span>Total Tagihan</span>
       <span id="preview-total">Rp 0</span>
+    </div>
+    <div class="modal-qris-gate" id="modal-qris-gate">
+      <label>
+        <input type="checkbox" id="modal-qris-check" onchange="syncQrisGate('modal')" />
+        <span>Konfirmasi: pembayaran QRIS sudah dilakukan sesuai total di atas.</span>
+      </label>
     </div>
     <div class="modal-actions">
       <button type="button" class="btn-edit" onclick="closePreview()">Kembali Edit</button>
@@ -557,8 +580,31 @@
   }
 
   function toggleQRIS() {
-    const v = document.getElementById("payment-method").value;
-    document.getElementById("qris-box").style.display = v === "QRIS" ? "block" : "none";
+    const isQris = document.getElementById("payment-method").value === "QRIS";
+    document.getElementById("qris-box").style.display = isQris ? "block" : "none";
+    if (!isQris) {
+      document.getElementById("qris-paid-check").checked = false;
+      document.getElementById("modal-qris-check").checked = false;
+    }
+    refreshModalQrisGate();
+  }
+
+  function syncQrisGate(source) {
+    const formCheck = document.getElementById("qris-paid-check");
+    const modalCheck = document.getElementById("modal-qris-check");
+    if (source === "form") modalCheck.checked = formCheck.checked;
+    if (source === "modal") formCheck.checked = modalCheck.checked;
+    refreshModalQrisGate();
+  }
+
+  function refreshModalQrisGate() {
+    const isQris = document.getElementById("payment-method").value === "QRIS";
+    const gateBox = document.getElementById("modal-qris-gate");
+    const confirmBtn = document.getElementById("btn-confirm-wa");
+    const checked = document.getElementById("modal-qris-check").checked;
+
+    gateBox.style.display = isQris ? "block" : "none";
+    confirmBtn.disabled = isQris && !checked;
   }
 
   async function downloadQRIS() {
@@ -579,7 +625,7 @@
     }
   }
 
-  function collectOrder() {
+  function collectOrder(requireQrisPaid = true) {
     const { itemsTotal, levelFee, total } = calcTotal();
     if (itemsTotal <= 0) { alert("Pilih minimal 1 item yang tersedia."); return null; }
 
@@ -594,6 +640,12 @@
     if (delivery.includes("Delivery") && !address) { alert("Isi alamat pengiriman."); return null; }
     const note = document.getElementById("cust-note").value.trim();
     const payment = document.getElementById("payment-method").value;
+    const qrisPaid = payment !== "QRIS" || document.getElementById("qris-paid-check").checked;
+
+    if (requireQrisPaid && payment === "QRIS" && !qrisPaid) {
+      alert("Centang konfirmasi pembayaran QRIS terlebih dahulu sebelum melanjutkan pesanan.");
+      return null;
+    }
 
     const selected = [];
     for (const item of items) {
@@ -607,11 +659,11 @@
         });
       }
     }
-    return { name, delivery, address, level, note, payment, selected, itemsTotal, levelFee, total };
+    return { name, delivery, address, level, note, payment, qrisPaid, selected, itemsTotal, levelFee, total };
   }
 
   async function openPreview() {
-    const orderAwal = collectOrder();
+    const orderAwal = collectOrder(false);
     if (!orderAwal) return;
 
     const btn = document.getElementById("btn-preview");
@@ -632,7 +684,7 @@
       return;
     }
 
-    const order = collectOrder();
+    const order = collectOrder(false);
     if (!order) return;
     pendingOrder = order;
 
@@ -667,6 +719,8 @@
 
     document.getElementById("preview-list").innerHTML = listHtml;
     document.getElementById("preview-total").textContent = rupiah(order.total);
+    document.getElementById("modal-qris-check").checked = document.getElementById("qris-paid-check").checked;
+    refreshModalQrisGate();
     document.getElementById("preview-modal").classList.add("open");
   }
 
@@ -675,6 +729,12 @@
   }
 
   async function checkoutWA() {
+    const orderCheck = collectOrder(true);
+    if (!orderCheck) {
+      refreshModalQrisGate();
+      return;
+    }
+
     const confirmBtn = document.getElementById("btn-confirm-wa");
     const labelAsli = confirmBtn.textContent;
     confirmBtn.disabled = true;
@@ -683,6 +743,7 @@
     const sync = await loadFromSheet(true);
 
     confirmBtn.disabled = false;
+    refreshModalQrisGate();
     confirmBtn.textContent = labelAsli;
 
     if (sync.ok && sync.newlySoldOut.length > 0) {
@@ -693,7 +754,7 @@
       return;
     }
 
-    const order = collectOrder() || pendingOrder;
+    const order = collectOrder(true) || pendingOrder;
     if (!order) return;
 
     const lines = order.selected.map(s => {
@@ -707,7 +768,7 @@
     msg += `Level Pedas: ${order.level}\n`;
     if (order.note) msg += `Catatan Tambahan: ${order.note}\n`;
     msg += `\n*Rincian:*\n${lines.join("\n")}\n\n*Total: ${rupiah(order.total)}*\nPembayaran: ${order.payment}`;
-    if (order.payment === "QRIS") msg += `\n_(Bukti transfer QRIS menyusul)_`;
+    if (order.payment === "QRIS") msg += `\nStatus QRIS: Sudah dikonfirmasi bayar (bukti transfer dilampirkan)`;
 
     pendingOrder = null;
     closePreview();
