@@ -175,7 +175,7 @@
       flex: 1; min-width: 95px; padding: 11px; border-radius: 10px; border: 1px solid var(--border);
       background: #fff; color: var(--text); font-weight: 700; cursor: pointer;
     }
-    .btn-pdf {
+    .btn-jpg {
       flex: 1; min-width: 115px; padding: 11px; border-radius: 10px; border: 1px solid var(--primary-dark);
       background: #fff5f5; color: var(--primary-dark); font-weight: 700; cursor: pointer;
     }
@@ -184,36 +184,6 @@
       background: #16a34a; color: #fff; font-weight: 700; cursor: pointer;
     }
     .btn-confirm-wa:disabled { opacity: 0.5; cursor: not-allowed; }
-
-    /* Area Struk Simpel Khusus Print / Save as PDF (Default 57mm) */
-    #receipt-print { display: none; }
-    @media print {
-      @page { size: 57mm auto; margin: 2mm; }
-      body > header,
-      body > .container,
-      body > .sticky-bar,
-      body > .modal-backdrop { display: none !important; }
-      #receipt-print {
-        display: block !important;
-        width: 100%;
-        color: #000;
-        background: #fff;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-        font-size: 9.5px;
-        line-height: 1.35;
-        overflow-wrap: anywhere;
-      }
-      .rc-head { text-align: center; padding-bottom: 4px; border-bottom: 1px dashed #000; }
-      .rc-head h2 { margin: 0; font-size: 11.5px; letter-spacing: 0.2px; }
-      .rc-sub { font-size: 8.5px; margin-top: 2px; }
-      .rc-meta { padding: 4px 0; font-size: 9px; border-bottom: 1px dashed #000; }
-      .rc-items { padding: 4px 0; border-bottom: 1px dashed #000; }
-      .rc-row { display: flex; justify-content: space-between; gap: 4px; margin: 2px 0; }
-      .rc-note { font-size: 8.5px; padding-left: 6px; margin-bottom: 2px; }
-      .rc-total { display: flex; justify-content: space-between; padding: 4px 0; font-size: 11px; font-weight: 700; border-bottom: 1px dashed #000; }
-      .rc-pay { padding: 4px 0 0; font-size: 9px; }
-      .rc-foot { text-align: center; padding-top: 4px; margin-top: 4px; border-top: 1px dashed #000; font-size: 8.5px; }
-    }
   </style>
 </head>
 <body>
@@ -263,7 +233,7 @@
       <select id="delivery-type" onchange="toggleAddress()">
         <option value="Pickup (Ambil Sendiri)">Pickup (Ambil Sendiri)</option>
         <option value="Delivery (Area Perum GNC)">Delivery (Area Perum GNC)</option>
-        <option value="Delivery (Luar Perum GNC)">Delivery (Luar Perum GNC - Min. Rp 18.000)</option>
+        <option value="Delivery (Luar Perum GNC)">Delivery (Luar Perum GNC)</option>
       </select>
       <div class="min-order-info" id="min-order-info">
         Minimal belanja Rp 18.000 untuk delivery di luar Perum Green Nongsa City (GNC).
@@ -329,13 +299,11 @@
     </div>
     <div class="modal-actions">
       <button type="button" class="btn-edit" onclick="closePreview()">Kembali Edit</button>
-      <button type="button" class="btn-pdf" onclick="printReceiptPDF()">Struk PDF</button>
+      <button type="button" class="btn-jpg" onclick="downloadReceiptJPG()">Struk JPG</button>
       <button type="button" class="btn-confirm-wa" id="btn-confirm-wa" onclick="checkoutWA()">Kirim ke WhatsApp</button>
     </div>
   </div>
 </div>
-
-<section id="receipt-print" aria-hidden="true"></section>
 
 <script>
   // ========================================================
@@ -349,7 +317,9 @@
   const QRIS_FILE_URL = "qris.jpg";
   const LEVEL3_FEE = 2000;
   const MIN_ORDER_LUAR_GNC = 18000;
-  const AUTO_PRINT_PDF_ON_WA = true;
+  const AUTO_DOWNLOAD_JPG_ON_WA = true;
+  // Lebar kanvas struk 57mm (~384px setara thermal 203 DPI)
+  const RECEIPT_57MM_PX = 384;
   // ========================================================
 
   let items = [];
@@ -681,64 +651,211 @@
     return `GNC-${d.getFullYear().toString().slice(-2)}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${rnd}`;
   }
 
-  function renderReceipt(order) {
+  function wrapCanvasText(ctx, text, maxWidth) {
+    const words = String(text || "").split(/\s+/).filter(Boolean);
+    if (!words.length) return [""];
+    const lines = [];
+    let cur = "";
+    for (const w of words) {
+      const test = cur ? `${cur} ${w}` : w;
+      if (ctx.measureText(test).width <= maxWidth) {
+        cur = test;
+      } else {
+        if (cur) lines.push(cur);
+        cur = w;
+      }
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  }
+
+  function drawDashedLine(ctx, x1, x2, y) {
+    ctx.save();
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath();
+    ctx.moveTo(x1, y);
+    ctx.lineTo(x2, y);
+    ctx.strokeStyle = "#000";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function renderReceiptCanvas(order) {
     const orderCode = order.orderCode || buildOrderCode();
     order.orderCode = orderCode;
     const nowText = new Date().toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" });
     const tipeSingkat = order.delivery.includes("Luar Perum GNC")
       ? "Deliv Luar GNC"
       : (order.delivery.includes("Delivery") ? "Delivery GNC" : "Pickup");
-
-    const itemsHtml = order.selected.map(s => `
-      <div>
-        <div class="rc-row">
-          <span>${escapeHtml(s.name)} x${s.qty}</span>
-          <span>${rupiah(s.subtotal)}</span>
-        </div>
-        ${s.note ? `<div class="rc-note">cat: ${escapeHtml(s.note)}</div>` : ""}
-      </div>
-    `).join("");
-
-    const levelFeeHtml = order.levelFee > 0
-      ? `<div class="rc-row"><span>Biaya Level 3</span><span>${rupiah(order.levelFee)}</span></div>`
-      : "";
-
     const bayarText = order.payment === "QRIS"
       ? (order.qrisPaid ? "QRIS (Konfirmasi)" : "QRIS")
       : "Tunai / COD";
 
-    document.getElementById("receipt-print").innerHTML = `
-      <div class="rc-head">
-        <h2>SEBLAK PRASMANAN GNC</h2>
-        <div class="rc-sub">${escapeHtml(nowText)} &bull; #${escapeHtml(orderCode)}</div>
-      </div>
-      <div class="rc-meta">
-        <div>Nama : ${escapeHtml(order.name)}</div>
-        <div>Tipe : ${escapeHtml(tipeSingkat)}</div>
-        ${order.delivery.includes("Delivery") ? `<div>Almt : ${escapeHtml(order.address)}</div>` : ""}
-        <div>Pedas: ${escapeHtml(order.level)}</div>
-      </div>
-      <div class="rc-items">
-        ${itemsHtml}
-        ${levelFeeHtml}
-      </div>
-      <div class="rc-total">
-        <span>TOTAL</span>
-        <span>${rupiah(order.total)}</span>
-      </div>
-      <div class="rc-pay">Bayar: ${escapeHtml(bayarText)}</div>
-      <div class="rc-foot">Terima kasih sudah memesan!</div>
-    `;
+    const width = RECEIPT_57MM_PX;
+    const padX = 16;
+    const contentW = width - padX * 2;
+
+    const measureCanvas = document.createElement("canvas");
+    const mctx = measureCanvas.getContext("2d");
+
+    const metaLines = [
+      `Nama : ${order.name}`,
+      `Tipe : ${tipeSingkat}`,
+      ...(order.delivery.includes("Delivery") ? wrapCanvasText(mctx, `Almt : ${order.address}`, contentW) : []),
+      `Pedas: ${order.level}`
+    ];
+
+    mctx.font = "600 18px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+    const itemBlocks = order.selected.map(s => {
+      const leftText = `${s.name} x${s.qty}`;
+      const rightText = rupiah(s.subtotal);
+      const rightW = mctx.measureText(rightText).width + 10;
+      const leftLines = wrapCanvasText(mctx, leftText, Math.max(80, contentW - rightW));
+      const noteLines = s.note ? wrapCanvasText(mctx, `cat: ${s.note}`, contentW - 14) : [];
+      return { leftLines, rightText, noteLines };
+    });
+
+    const extraNotes = order.note ? wrapCanvasText(mctx, `Note : ${order.note}`, contentW) : [];
+
+    let height = 16 + 26 + 20 + 14; // top + title + meta sub + dash
+    height += metaLines.length * 22 + 16; // meta + dash
+    for (const blk of itemBlocks) {
+      height += blk.leftLines.length * 22 + 4;
+      height += blk.noteLines.length * 18;
+    }
+    if (order.levelFee > 0) height += 24;
+    height += 14 + 32 + 14 + 24 + 16 + 22 + 18; // total + pay + foot
+
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = "#000000";
+
+    let y = 16;
+    ctx.textAlign = "center";
+    ctx.font = "700 22px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+    ctx.fillText("SEBLAK PRASMANAN GNC", width / 2, y + 20);
+    y += 28;
+
+    ctx.font = "400 15px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+    ctx.fillText(`${nowText} • #${orderCode}`, width / 2, y + 14);
+    y += 24;
+
+    drawDashedLine(ctx, padX, width - padX, y);
+    y += 10;
+
+    ctx.textAlign = "left";
+    ctx.font = "400 16px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+    for (const line of metaLines) {
+      ctx.fillText(line, padX, y + 16);
+      y += 22;
+    }
+    y += 6;
+    drawDashedLine(ctx, padX, width - padX, y);
+    y += 10;
+
+    for (const blk of itemBlocks) {
+      ctx.font = "600 17px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+      blk.leftLines.forEach((ll, idx) => {
+        ctx.fillText(ll, padX, y + 16);
+        if (idx === 0) {
+          ctx.textAlign = "right";
+          ctx.fillText(blk.rightText, width - padX, y + 16);
+          ctx.textAlign = "left";
+        }
+        y += 22;
+      });
+      if (blk.noteLines.length) {
+        ctx.font = "italic 14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+        for (const nl of blk.noteLines) {
+          ctx.fillText(nl, padX + 12, y + 14);
+          y += 18;
+        }
+      }
+      y += 3;
+    }
+
+    if (order.levelFee > 0) {
+      ctx.font = "400 16px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+      ctx.fillText("Biaya Level 3", padX, y + 16);
+      ctx.textAlign = "right";
+      ctx.fillText(rupiah(order.levelFee), width - padX, y + 16);
+      ctx.textAlign = "left";
+      y += 24;
+    }
+
+    drawDashedLine(ctx, padX, width - padX, y);
+    y += 10;
+
+    ctx.font = "700 20px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+    ctx.fillText("TOTAL", padX, y + 20);
+    ctx.textAlign = "right";
+    ctx.fillText(rupiah(order.total), width - padX, y + 20);
+    ctx.textAlign = "left";
+    y += 32;
+
+    drawDashedLine(ctx, padX, width - padX, y);
+    y += 10;
+
+    ctx.font = "400 16px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+    ctx.fillText(`Bayar: ${bayarText}`, padX, y + 16);
+    y += 22;
+
+    for (const nl of extraNotes) {
+      ctx.fillText(nl, padX, y + 16);
+      y += 20;
+    }
+
+    y += 6;
+    drawDashedLine(ctx, padX, width - padX, y);
+    y += 10;
+
+    ctx.textAlign = "center";
+    ctx.font = "400 15px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+    ctx.fillText("Terima kasih sudah memesan!", width / 2, y + 14);
+
+    return canvas;
   }
 
-  function printReceiptPDF(orderOverride = null) {
+  function downloadReceiptJPG(orderOverride = null) {
     const order = orderOverride || pendingOrder || collectOrder(false);
     if (!order) return;
-    renderReceipt(order);
-    const prevTitle = document.title;
-    document.title = `Struk-${order.orderCode || "Seblak-GNC"}`;
-    window.print();
-    setTimeout(() => { document.title = prevTitle; }, 600);
+    const canvas = renderReceiptCanvas(order);
+    const filename = `Struk-${order.orderCode || "Seblak-GNC"}-57mm.jpg`;
+
+    if (canvas.toBlob) {
+      canvas.toBlob(blob => {
+        if (!blob) {
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
+          triggerDataDownload(dataUrl, filename);
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2500);
+      }, "image/jpeg", 0.92);
+    } else {
+      triggerDataDownload(canvas.toDataURL("image/jpeg", 0.92), filename);
+    }
+  }
+
+  function triggerDataDownload(dataUrl, filename) {
+    const a = document.createElement("a");
+    a.href = dataUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
   }
 
   function collectOrder(requireQrisPaid = true) {
@@ -894,8 +1011,8 @@
     msg += `\n*Rincian:*\n${lines.join("\n")}\n\n*Total: ${rupiah(order.total)}*\nPembayaran: ${order.payment}`;
     if (order.payment === "QRIS") msg += `\nStatus QRIS: Sudah dikonfirmasi bayar (bukti transfer dilampirkan)`;
 
-    if (AUTO_PRINT_PDF_ON_WA) {
-      printReceiptPDF(order);
+    if (AUTO_DOWNLOAD_JPG_ON_WA) {
+      downloadReceiptJPG(order);
     }
 
     pendingOrder = null;
