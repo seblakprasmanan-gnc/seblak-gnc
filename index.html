@@ -165,16 +165,46 @@
       display: flex; justify-content: space-between; font-size: 1.05rem; font-weight: 800;
       color: var(--primary-dark); margin-bottom: 14px;
     }
-    .modal-actions { display: flex; gap: 10px; }
+    .modal-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .btn-edit {
-      flex: 1; padding: 11px; border-radius: 10px; border: 1px solid var(--border);
+      flex: 1; min-width: 95px; padding: 11px; border-radius: 10px; border: 1px solid var(--border);
       background: #fff; color: var(--text); font-weight: 700; cursor: pointer;
     }
+    .btn-pdf {
+      flex: 1; min-width: 115px; padding: 11px; border-radius: 10px; border: 1px solid var(--primary-dark);
+      background: #fff5f5; color: var(--primary-dark); font-weight: 700; cursor: pointer;
+    }
     .btn-confirm-wa {
-      flex: 1.5; padding: 11px; border-radius: 10px; border: none;
+      flex: 1.5; min-width: 140px; padding: 11px; border-radius: 10px; border: none;
       background: #16a34a; color: #fff; font-weight: 700; cursor: pointer;
     }
     .btn-confirm-wa:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Area Struk Khusus Print / Save as PDF */
+    #receipt-print { display: none; }
+    @media print {
+      @page { size: 80mm auto; margin: 4mm; }
+      body > header,
+      body > .container,
+      body > .sticky-bar,
+      body > .modal-backdrop { display: none !important; }
+      #receipt-print {
+        display: block !important;
+        width: 100%;
+        color: #000;
+        background: #fff;
+        font-size: 12px;
+        line-height: 1.45;
+      }
+      .rc-head { text-align: center; border-bottom: 1px dashed #000; padding-bottom: 8px; margin-bottom: 8px; }
+      .rc-head h2 { margin: 0; font-size: 15px; }
+      .rc-meta { margin-bottom: 8px; font-size: 11px; }
+      .rc-items { border-top: 1px dashed #000; border-bottom: 1px dashed #000; padding: 6px 0; margin-bottom: 8px; }
+      .rc-row { display: flex; justify-content: space-between; gap: 8px; margin: 3px 0; }
+      .rc-note { font-size: 10.5px; color: #333; padding-left: 8px; margin-bottom: 4px; }
+      .rc-total { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+      .rc-foot { text-align: center; font-size: 10.5px; border-top: 1px dashed #000; padding-top: 8px; }
+    }
   </style>
 </head>
 <body>
@@ -182,7 +212,7 @@
 <header>
   <div>
     <h1>Seblak Prasmanan GNC</h1>
-    <p>Buka s.d. 22.00 • Stok otomatis dari Google Sheets</p>
+    <p>Buka s.d. 22.00 • Stok update otomatis</p>
   </div>
   <button type="button" class="sync-badge" id="sync-status" title="Ketuk untuk sinkron ulang stok" onclick="loadFromSheet(false)">Memuat...</button>
 </header>
@@ -286,10 +316,13 @@
     </div>
     <div class="modal-actions">
       <button type="button" class="btn-edit" onclick="closePreview()">Kembali Edit</button>
+      <button type="button" class="btn-pdf" onclick="printReceiptPDF()">Struk PDF</button>
       <button type="button" class="btn-confirm-wa" id="btn-confirm-wa" onclick="checkoutWA()">Kirim ke WhatsApp</button>
     </div>
   </div>
 </div>
+
+<section id="receipt-print" aria-hidden="true"></section>
 
 <script>
   // ========================================================
@@ -302,6 +335,7 @@
   const SHEET_TAB_NAME = "Menu_Stok";
   const QRIS_FILE_URL = "qris.jpg";
   const LEVEL3_FEE = 2000;
+  const AUTO_PRINT_PDF_ON_WA = true;
   // ========================================================
 
   let items = [];
@@ -625,6 +659,75 @@
     }
   }
 
+  function buildOrderCode() {
+    const d = new Date();
+    const pad = n => String(n).padStart(2, "0");
+    const rnd = Math.floor(100 + Math.random() * 900);
+    return `GNC-${d.getFullYear().toString().slice(-2)}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${rnd}`;
+  }
+
+  function renderReceipt(order) {
+    const orderCode = order.orderCode || buildOrderCode();
+    order.orderCode = orderCode;
+    const nowText = new Date().toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" });
+
+    const itemsHtml = order.selected.map(s => `
+      <div>
+        <div class="rc-row">
+          <span>${escapeHtml(s.name)} x${s.qty}</span>
+          <span>${rupiah(s.subtotal)}</span>
+        </div>
+        ${s.note ? `<div class="rc-note">Catatan: ${escapeHtml(s.note)}</div>` : ""}
+      </div>
+    `).join("");
+
+    const levelFeeHtml = order.levelFee > 0
+      ? `<div class="rc-row"><span>Biaya Level 3</span><span>${rupiah(order.levelFee)}</span></div>`
+      : "";
+
+    const qrisStatus = order.payment === "QRIS"
+      ? (order.qrisPaid ? "Sudah dikonfirmasi bayar" : "Belum dikonfirmasi")
+      : "Bayar saat diterima";
+
+    document.getElementById("receipt-print").innerHTML = `
+      <div class="rc-head">
+        <h2>SEBLAK PRASMANAN GNC</h2>
+        <div>Struk Pesanan • ${escapeHtml(orderCode)}</div>
+        <div>${escapeHtml(nowText)}</div>
+      </div>
+      <div class="rc-meta">
+        <div>Nama: <strong>${escapeHtml(order.name)}</strong></div>
+        <div>Ambil: ${escapeHtml(order.delivery)}</div>
+        ${order.delivery.includes("Delivery") ? `<div>Alamat: ${escapeHtml(order.address)}</div>` : ""}
+        <div>Pedas: ${escapeHtml(order.level)}</div>
+        <div>Bayar: ${escapeHtml(order.payment)} (${escapeHtml(qrisStatus)})</div>
+        ${order.note ? `<div>Catatan: ${escapeHtml(order.note)}</div>` : ""}
+      </div>
+      <div class="rc-items">
+        ${itemsHtml}
+        ${levelFeeHtml}
+      </div>
+      <div class="rc-total">
+        <span>TOTAL</span>
+        <span>${rupiah(order.total)}</span>
+      </div>
+      <div class="rc-foot">
+        Simpan / Save as PDF struk ini.<br>
+        Terima kasih sudah memesan!
+      </div>
+    `;
+  }
+
+  function printReceiptPDF(orderOverride = null) {
+    const order = orderOverride || pendingOrder || collectOrder(false);
+    if (!order) return;
+    renderReceipt(order);
+    const prevTitle = document.title;
+    document.title = `Struk-${order.orderCode || "Seblak-GNC"}`;
+    window.print();
+    setTimeout(() => { document.title = prevTitle; }, 600);
+  }
+
   function collectOrder(requireQrisPaid = true) {
     const { itemsTotal, levelFee, total } = calcTotal();
     if (itemsTotal <= 0) { alert("Pilih minimal 1 item yang tersedia."); return null; }
@@ -659,7 +762,10 @@
         });
       }
     }
-    return { name, delivery, address, level, note, payment, qrisPaid, selected, itemsTotal, levelFee, total };
+    return {
+      orderCode: pendingOrder?.orderCode || buildOrderCode(),
+      name, delivery, address, level, note, payment, qrisPaid, selected, itemsTotal, levelFee, total
+    };
   }
 
   async function openPreview() {
@@ -689,6 +795,7 @@
     pendingOrder = order;
 
     let metaHtml = `
+      <div><strong>No. Struk:</strong> ${escapeHtml(order.orderCode)}</div>
       <div><strong>Nama:</strong> ${escapeHtml(order.name)}</div>
       <div><strong>Pengambilan:</strong> ${escapeHtml(order.delivery)}</div>
       ${order.delivery.includes("Delivery") ? `<div><strong>Alamat:</strong> ${escapeHtml(order.address)}</div>` : ""}
@@ -763,12 +870,16 @@
     });
     if (order.levelFee > 0) lines.push(`- Biaya Level 3 = ${rupiah(order.levelFee)}`);
 
-    let msg = `*PESANAN SEBLAK PRASMANAN GNC*\nNama: ${order.name}\nPengambilan: ${order.delivery}\n`;
+    let msg = `*PESANAN SEBLAK PRASMANAN GNC*\nNo. Struk: ${order.orderCode}\nNama: ${order.name}\nPengambilan: ${order.delivery}\n`;
     if (order.delivery.includes("Delivery")) msg += `Alamat: ${order.address}\n`;
     msg += `Level Pedas: ${order.level}\n`;
     if (order.note) msg += `Catatan Tambahan: ${order.note}\n`;
     msg += `\n*Rincian:*\n${lines.join("\n")}\n\n*Total: ${rupiah(order.total)}*\nPembayaran: ${order.payment}`;
     if (order.payment === "QRIS") msg += `\nStatus QRIS: Sudah dikonfirmasi bayar (bukti transfer dilampirkan)`;
+
+    if (AUTO_PRINT_PDF_ON_WA) {
+      printReceiptPDF(order);
+    }
 
     pendingOrder = null;
     closePreview();
