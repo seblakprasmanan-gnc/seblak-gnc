@@ -62,6 +62,11 @@
       background: #fafafa; color: var(--text);
     }
     .item-note-input:focus { outline: none; border-color: var(--primary); background: #fff; }
+    .item-note-input::placeholder,
+    #cust-note::placeholder {
+      font-style: italic;
+      color: var(--muted);
+    }
     .badge-sold {
       background: var(--danger-bg); color: var(--danger-text);
       font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 999px;
@@ -214,7 +219,7 @@
     </div>
     <div class="form-group">
       <label>Catatan Tambahan (Opsional)</label>
-      <input type="text" id="cust-note" placeholder="Catatan" />
+      <input type="text" id="cust-note" placeholder="Catatan..." />
     </div>
   </div>
 
@@ -494,7 +499,7 @@
         : "";
       const noteValue = escapeHtml(itemNotes[item.id] || "");
       const noteInputHtml = showNoteInput
-        ? `<input type="text" class="item-note-input" placeholder="Catatan" value="${noteValue}" ${item.soldOut ? "disabled" : ""} oninput="updateItemNote('${escapeHtml(item.id)}', this.value)" />`
+        ? `<input type="text" class="item-note-input" placeholder="Catatan..." value="${noteValue}" ${item.soldOut ? "disabled" : ""} oninput="updateItemNote('${escapeHtml(item.id)}', this.value)" />`
         : "";
       return `
         <div class="item-row ${item.soldOut ? "sold-out" : ""}">
