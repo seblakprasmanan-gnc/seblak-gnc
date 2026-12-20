@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Seblak Prasmanan GNC | Order Online</title>
+  <style>
+    :root {
+      --primary: #c81e1e;
+      --primary-dark: #991b1b;
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --danger-bg: #fee2e2;
+      --danger-text: #991b1b;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 105px; }
+
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #fff; padding: 14px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    header h1 { margin: 0; font-size: 1.15rem; }
+    header p { margin: 2px 0 0; font-size: 0.78rem; opacity: 0.92; }
+    .sync-badge {
+      background: rgba(255,255,255,0.2); padding: 4px 10px;
+      border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap;
+    }
+
+    .container { max-width: 680px; margin: 0 auto; padding: 14px; }
+    .card {
+      background: var(--card); border-radius: 14px; padding: 16px; margin-bottom: 14px;
+      border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card-title { margin: 0 0 12px; font-size: 1rem; font-weight: 700; color: var(--primary-dark); }
+
+    .item-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    .item-row:last-child { border-bottom: none; }
+    .item-row.sold-out { opacity: 0.6; }
+    .item-name { font-weight: 600; font-size: 0.94rem; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .item-desc { font-size: 0.8rem; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+    .item-price { font-weight: 700; color: var(--primary); font-size: 0.88rem; margin-top: 4px; }
+    .badge-sold {
+      background: var(--danger-bg); color: var(--danger-text);
+      font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+    }
+
+    .qty-box { display: flex; align-items: center; gap: 8px; }
+    .qty-btn {
+      width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--primary);
+      background: #fff; color: var(--primary); font-size: 1.1rem; font-weight: 700; cursor: pointer;
+    }
+    .qty-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .qty-val { min-width: 22px; text-align: center; font-weight: 700; }
+
+    .level-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .level-grid input { display: none; }
+    .level-grid label {
+      display: block; text-align: center; padding: 10px 6px; border: 1px solid var(--border);
+      border-radius: 10px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    }
+    .level-grid input:checked + label {
+      background: var(--primary); color: #fff; border-color: var(--primary);
+    }
+
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; }
+    .form-group input, .form-group textarea, .form-group select {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 0.92rem;
+    }
+
+    .qris-box {
+      display: none; text-align: center; background: #fff5f5;
+      border: 1px dashed var(--primary); border-radius: 12px; padding: 14px; margin-top: 10px;
+    }
+    .qris-box img { max-width: 210px; border-radius: 10px; margin: 8px 0; }
+    .btn-download-qris {
+      display: inline-block; margin-top: 6px; padding: 8px 14px; border-radius: 10px;
+      background: var(--primary-dark); color: #fff; text-decoration: none;
+      font-size: 0.85rem; font-weight: 700; border: none; cursor: pointer;
+    }
+
+    .sticky-bar {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
+      background: #fff; border-top: 1px solid var(--border); padding: 12px 16px;
+      box-shadow: 0 -4px 14px rgba(0,0,0,0.08);
+    }
+    .sticky-inner {
+      max-width: 680px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .total-label { font-size: 0.78rem; color: var(--muted); }
+    .total-val { font-size: 1.15rem; font-weight: 800; color: var(--primary-dark); }
+    .btn-preview {
+      background: #16a34a; color: #fff; border: none; border-radius: 12px;
+      padding: 12px 16px; font-size: 0.92rem; font-weight: 700; cursor: pointer;
+    }
+    .loading-text { font-size: 0.85rem; color: var(--muted); text-align: center; padding: 12px 0; line-height: 1.5; }
+    .retry-btn {
+      margin-top: 8px; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--primary);
+      background: #fff; color: var(--primary); font-weight: 700; cursor: pointer;
+    }
+
+    /* Modal Preview Pesanan */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; z-index: 50;
+      background: rgba(0,0,0,0.55); padding: 16px; overflow-y: auto;
+      align-items: center; justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 520px; background: #fff; border-radius: 16px;
+      padding: 18px; box-shadow: 0 12px 32px rgba(0,0,0,0.25);
+    }
+    .modal-title { margin: 0 0 10px; font-size: 1.05rem; font-weight: 800; color: var(--primary-dark); }
+    .preview-meta { font-size: 0.86rem; line-height: 1.55; margin-bottom: 12px; }
+    .preview-list {
+      border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+      padding: 10px 0; margin-bottom: 12px; font-size: 0.88rem;
+    }
+    .preview-item { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; }
+    .preview-total {
+      display: flex; justify-content: space-between; font-size: 1.05rem; font-weight: 800;
+      color: var(--primary-dark); margin-bottom: 14px;
+    }
+    .modal-actions { display: flex; gap: 10px; }
+    .btn-edit {
+      flex: 1; padding: 11px; border-radius: 10px; border: 1px solid var(--border);
+      background: #fff; color: var(--text); font-weight: 700; cursor: pointer;
+    }
+    .btn-confirm-wa {
+      flex: 1.5; padding: 11px; border-radius: 10px; border: none;
+      background: #16a34a; color: #fff; font-weight: 700; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Seblak Prasmanan GNC</h1>
+    <p>Buka s.d. 22.00 • Stok otomatis dari Google Sheets</p>
+  </div>
+  <span class="sync-badge" id="sync-status">Memuat...</span>
+</header>
+
+<div class="container">
+  <div class="card">
+    <h2 class="card-title">Paket / Menu Utama</h2>
+    <div id="paket-list"><div class="loading-text">Memuat menu terbaru...</div></div>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">Topping Prasmanan</h2>
+    <div id="topping-list"><div class="loading-text">Memuat topping...</div></div>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">Minuman Segar</h2>
+    <div id="minuman-list"><div class="loading-text">Memuat minuman...</div></div>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">Level Pedas (0 - 3)</h2>
+    <div class="level-grid">
+      <div><input type="radio" name="level" id="lvl0" value="Level 0 (Original)" checked><label for="lvl0">Level 0<br><small>Original</small></label></div>
+      <div><input type="radio" name="level" id="lvl1" value="Level 1 (Sedang)"><label for="lvl1">Level 1<br><small>Sedang</small></label></div>
+      <div><input type="radio" name="level" id="lvl2" value="Level 2 (Pedas)"><label for="lvl2">Level 2<br><small>Pedas</small></label></div>
+      <div><input type="radio" name="level" id="lvl3" value="Level 3 (Extra Pedas)"><label for="lvl3">Level 3<br><small>Extra</small></label></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">Data Pemesan</h2>
+    <div class="form-group">
+      <label>Nama Pemesan *</label>
+      <input type="text" id="cust-name" placeholder="Contoh: Rina" />
+    </div>
+    <div class="form-group">
+      <label>Pengambilan</label>
+      <select id="delivery-type" onchange="toggleAddress()">
+        <option value="Pickup (Ambil Sendiri)">Pickup (Ambil Sendiri)</option>
+        <option value="Delivery (Antar)">Delivery (Antar)</option>
+      </select>
+    </div>
+    <div class="form-group" id="address-wrap" style="display:none;">
+      <label>Alamat Pengiriman *</label>
+      <textarea id="cust-address" rows="2" placeholder="Contoh: Perum Green Nongsa City Blok ..."></textarea>
+    </div>
+    <div class="form-group">
+      <label>Catatan (Opsional)</label>
+      <input type="text" id="cust-note" placeholder="Contoh: Kuah banyak, pisah sambal" />
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">Pembayaran</h2>
+    <div class="form-group">
+      <select id="payment-method" onchange="toggleQRIS()">
+        <option value="QRIS">QRIS (Scan Langsung)</option>
+        <option value="Tunai / COD">Tunai / COD</option>
+      </select>
+    </div>
+    <div class="qris-box" id="qris-box" style="display:block;">
+      <strong>Scan QRIS Seblak Prasmanan GNC</strong><br>
+      <img id="qris-img" src="qris.jpg" alt="QRIS" onerror="this.style.display='none'" />
+      <div>
+        <button type="button" class="btn-download-qris" onclick="downloadQRIS()">Download QRIS</button>
+      </div>
+      <div style="font-size:0.8rem;color:#6b7280;margin-top:6px;">Bayar sesuai total, lalu kirim bukti transfer di WhatsApp.</div>
+    </div>
+  </div>
+</div>
+
+<div class="sticky-bar">
+  <div class="sticky-inner">
+    <div>
+      <div class="total-label">Total Tagihan</div>
+      <div class="total-val" id="total-price">Rp 0</div>
+    </div>
+    <button class="btn-preview" onclick="openPreview()">Preview Pesanan</button>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="preview-modal" role="dialog" aria-modal="true" aria-labelledby="preview-title">
+  <div class="modal-card">
+    <h3 class="modal-title" id="preview-title">Preview Pesanan Anda</h3>
+    <div class="preview-meta" id="preview-meta"></div>
+    <div class="preview-list" id="preview-list"></div>
+    <div class="preview-total">
+      <span>Total Tagihan</span>
+      <span id="preview-total">Rp 0</span>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-edit" onclick="closePreview()">Kembali Edit</button>
+      <button type="button" class="btn-confirm-wa" onclick="checkoutWA()">Kirim ke WhatsApp</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ========================================================
+  // PENGATURAN TOKO
+  // ========================================================
+  const NOMOR_WA_TOKO = "6281378979334";
+  const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTdbCQjiV7kz5aa6lGGbtDVGOzgjvEQtYaD9f78MsGhZyFFEYfsnnEQYhxtfLVA7RzQzc-L8TTk7Bp_/pub?gid=0&single=true&output=csv";
+  const QRIS_FILE_URL = "qris.jpg";
+  // ========================================================
+
+  let items = [];
+  let cart = {};
+  let pendingOrder = null;
+
+  function rupiah(n) {
+    return "Rp " + Number(n || 0).toLocaleString("id-ID");
+  }
+
+  function escapeHtml(s) {
+    return String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+  }
+
+  function detectDelimiter(text) {
+    const firstLine = (text.split(/\r?\n/)[0] || "");
+    const commas = (firstLine.match(/,/g) || []).length;
+    const semis = (firstLine.match(/;/g) || []).length;
+    return semis > commas ? ";" : ",";
+  }
+
+  function parseCSV(text) {
+    const delim = detectDelimiter(text);
+    const rows = [];
+    let row = [], cell = "", inQuotes = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i], next = text[i + 1];
+      if (ch === '"' && inQuotes && next === '"') { cell += '"'; i++; }
+      else if (ch === '"') { inQuotes = !inQuotes; }
+      else if (ch === delim && !inQuotes) { row.push(cell); cell = ""; }
+      else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+        if (ch === '\r' && next === '\n') i++;
+        row.push(cell); rows.push(row); row = []; cell = "";
+      } else { cell += ch; }
+    }
+    if (cell.length || row.length) { row.push(cell); rows.push(row); }
+    return rows;
+  }
+
+  function parseHarga(raw) {
+    const cleaned = String(raw || "0").replace(/[^\d.,-]/g, "").trim();
+    if (!cleaned) return 0;
+    const normalized = cleaned.replace(/\.(?=\d{3}(\D|$))/g, "").replace(/,(\d{1,2})$/, ".$1");
+    return Math.round(Number(normalized)) || 0;
+  }
+
+  function buildCandidateUrls(rawUrl) {
+    const url = (rawUrl || "").trim();
+    if (!url || url.includes("LINK_CSV_GOOGLE_SHEETS_ANDA")) return [];
+    const sep = url.includes("?") ? "&" : "?";
+    const bust = `${sep}t=${Date.now()}`;
+    return [url + bust, url];
+  }
+
+  async function fetchCsvWithFallback(rawUrl) {
+    const urls = buildCandidateUrls(rawUrl);
+    if (!urls.length) throw new Error("SHEET_CSV_URL belum diisi");
+    let lastErr;
+    for (const u of urls) {
+      try {
+        const res = await fetch(u, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        if (/<!doctype html|<html/i.test(text.slice(0, 300))) {
+          throw new Error("Respons berupa HTML (bukan CSV; cek Publish to web)");
+        }
+        return text;
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    throw lastErr;
+  }
+
+  async function loadFromSheet() {
+    const badge = document.getElementById("sync-status");
+    badge.textContent = "Memuat...";
+    try {
+      const csv = await fetchCsvWithFallback(SHEET_CSV_URL);
+      const rows = parseCSV(csv);
+
+      const headerIdx = rows.findIndex(r => r.some(c => c.trim().toLowerCase() === "nama menu"));
+      if (headerIdx === -1) throw new Error("Header 'Nama Menu' tidak ditemukan di CSV");
+
+      const header = rows[headerIdx].map(h => h.trim().toLowerCase());
+      const iId = header.indexOf("id");
+      const iKat = header.indexOf("kategori");
+      const iNama = header.indexOf("nama menu");
+      const iDesc = header.indexOf("deskripsi");
+      const iHarga = header.indexOf("harga");
+      const iStatus = header.indexOf("status stok");
+
+      items = [];
+      for (let i = headerIdx + 1; i < rows.length; i++) {
+        const r = rows[i];
+        const name = (r[iNama] || "").trim();
+        if (!name || name.toLowerCase() === "nama menu") continue;
+        const status = (r[iStatus] || "Tersedia").trim().toLowerCase();
+        items.push({
+          id: (r[iId] || "item" + i).trim(),
+          category: (r[iKat] || "Topping").trim().toLowerCase(),
+          name,
+          desc: (r[iDesc] || "").trim(),
+          price: parseHarga(r[iHarga]),
+          soldOut: status.includes("habis")
+        });
+      }
+      if (!items.length) throw new Error("Daftar menu kosong");
+
+      badge.textContent = "Stok Live";
+      renderAll();
+    } catch (err) {
+      badge.textContent = "Gagal Sinkron";
+      console.error(err);
+      const msg = `Gagal memuat menu (${escapeHtml(err.message || "cek link CSV")}). Pastikan tab Menu_Stok sudah di-Publish sebagai CSV.`;
+      document.getElementById("paket-list").innerHTML =
+        `<div class="loading-text">${msg}<br><button class="retry-btn" onclick="loadFromSheet()">Coba Lagi</button></div>`;
+      document.getElementById("topping-list").innerHTML = "";
+      document.getElementById("minuman-list").innerHTML = "";
+    }
+  }
+
+  function renderAll() {
+    renderGroup(items.filter(x => x.category.includes("paket")), "paket-list");
+    renderGroup(items.filter(x => x.category.includes("topping")), "topping-list");
+    renderGroup(items.filter(x => x.category.includes("minuman")), "minuman-list");
+    calcTotal();
+  }
+
+  function renderGroup(list, targetId) {
+    const el = document.getElementById(targetId);
+    if (!list.length) {
+      el.innerHTML = '<div class="loading-text">Belum ada item di kategori ini.</div>';
+      return;
+    }
+    el.innerHTML = list.map(item => {
+      const qty = item.soldOut ? 0 : (cart[item.id] || 0);
+      return `
+        <div class="item-row ${item.soldOut ? "sold-out" : ""}">
+          <div>
+            <div class="item-name">
+              ${escapeHtml(item.name)}
+              ${item.soldOut ? '<span class="badge-sold">HABIS</span>' : ""}
+            </div>
+            ${item.desc ? `<div class="item-desc">${escapeHtml(item.desc)}</div>` : ""}
+            <div class="item-price">${rupiah(item.price)}</div>
+          </div>
+          <div class="qty-box">
+            <button class="qty-btn" ${item.soldOut ? "disabled" : ""} onclick="changeQty('${escapeHtml(item.id)}', -1)">-</button>
+            <span class="qty-val">${qty}</span>
+            <button class="qty-btn" ${item.soldOut ? "disabled" : ""} onclick="changeQty('${escapeHtml(item.id)}', 1)">+</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function changeQty(id, delta) {
+    cart[id] = Math.max(0, (cart[id] || 0) + delta);
+    renderAll();
+  }
+
+  function calcTotal() {
+    let total = 0;
+    for (const item of items) {
+      if (!item.soldOut && cart[item.id]) total += item.price * cart[item.id];
+    }
+    document.getElementById("total-price").textContent = rupiah(total);
+    return total;
+  }
+
+  function toggleAddress() {
+    const v = document.getElementById("delivery-type").value;
+    document.getElementById("address-wrap").style.display = v.includes("Delivery") ? "block" : "none";
+  }
+
+  function toggleQRIS() {
+    const v = document.getElementById("payment-method").value;
+    document.getElementById("qris-box").style.display = v === "QRIS" ? "block" : "none";
+  }
+
+  async function downloadQRIS() {
+    try {
+      const res = await fetch(QRIS_FILE_URL, { cache: "no-store" });
+      if (!res.ok) throw new Error("File QRIS tidak ditemukan");
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = blobUrl;
+      a.download = "QRIS-Seblak-Prasmanan-GNC.jpg";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+    } catch (err) {
+      window.open(QRIS_FILE_URL, "_blank");
+    }
+  }
+
+  function collectOrder() {
+    const total = calcTotal();
+    if (total <= 0) { alert("Pilih minimal 1 item yang tersedia."); return null; }
+    const name = document.getElementById("cust-name").value.trim();
+    if (!name) { alert("Isi nama pemesan."); return null; }
+    const delivery = document.getElementById("delivery-type").value;
+    const address = document.getElementById("cust-address").value.trim();
+    if (delivery.includes("Delivery") && !address) { alert("Isi alamat pengiriman."); return null; }
+    const level = document.querySelector('input[name="level"]:checked').value;
+    const note = document.getElementById("cust-note").value.trim();
+    const payment = document.getElementById("payment-method").value;
+
+    const selected = [];
+    for (const item of items) {
+      if (!item.soldOut && cart[item.id] > 0) {
+        selected.push({
+          name: item.name,
+          qty: cart[item.id],
+          subtotal: item.price * cart[item.id]
+        });
+      }
+    }
+    return { name, delivery, address, level, note, payment, selected, total };
+  }
+
+  function openPreview() {
+    const order = collectOrder();
+    if (!order) return;
+    pendingOrder = order;
+
+    let metaHtml = `
+      <div><strong>Nama:</strong> ${escapeHtml(order.name)}</div>
+      <div><strong>Pengambilan:</strong> ${escapeHtml(order.delivery)}</div>
+      ${order.delivery.includes("Delivery") ? `<div><strong>Alamat:</strong> ${escapeHtml(order.address)}</div>` : ""}
+      <div><strong>Level Pedas:</strong> ${escapeHtml(order.level)}</div>
+      <div><strong>Pembayaran:</strong> ${escapeHtml(order.payment)}</div>
+      ${order.note ? `<div><strong>Catatan:</strong> ${escapeHtml(order.note)}</div>` : ""}
+    `;
+    document.getElementById("preview-meta").innerHTML = metaHtml;
+
+    document.getElementById("preview-list").innerHTML = order.selected.map(s => `
+      <div class="preview-item">
+        <span>${escapeHtml(s.name)} x${s.qty}</span>
+        <strong>${rupiah(s.subtotal)}</strong>
+      </div>
+    `).join("");
+
+    document.getElementById("preview-total").textContent = rupiah(order.total);
+    document.getElementById("preview-modal").classList.add("open");
+  }
+
+  function closePreview() {
+    document.getElementById("preview-modal").classList.remove("open");
+  }
+
+  function checkoutWA() {
+    const order = pendingOrder || collectOrder();
+    if (!order) return;
+
+    const lines = order.selected.map(s => `- ${s.name} x${s.qty} = ${rupiah(s.subtotal)}`);
+    let msg = `*PESANAN SEBLAK PRASMANAN GNC*\nNama: ${order.name}\nPengambilan: ${order.delivery}\n`;
+    if (order.delivery.includes("Delivery")) msg += `Alamat: ${order.address}\n`;
+    msg += `Level Pedas: ${order.level}\n`;
+    if (order.note) msg += `Catatan: ${order.note}\n`;
+    msg += `\n*Rincian:*\n${lines.join("\n")}\n\n*Total: ${rupiah(order.total)}*\nPembayaran: ${order.payment}`;
+    if (order.payment === "QRIS") msg += `\n_(Bukti transfer QRIS menyusul)_`;
+
+    closePreview();
+    window.open(`https://wa.me/${NOMOR_WA_TOKO}?text=${encodeURIComponent(msg)}`, "_blank");
+  }
+
+  loadFromSheet();
+</script>
+</body>
+</html>
