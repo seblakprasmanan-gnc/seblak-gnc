@@ -95,6 +95,11 @@
     .form-group input, .form-group textarea, .form-group select {
       width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 0.92rem;
     }
+    .min-order-info {
+      display: none; margin-top: 6px; padding: 8px 10px; border-radius: 8px;
+      background: #fff5f5; border: 1px solid #fecaca; color: var(--primary-dark);
+      font-size: 0.8rem; font-weight: 600;
+    }
 
     .qris-box {
       display: none; text-align: center; background: #fff5f5;
@@ -257,8 +262,12 @@
       <label>Pengambilan</label>
       <select id="delivery-type" onchange="toggleAddress()">
         <option value="Pickup (Ambil Sendiri)">Pickup (Ambil Sendiri)</option>
-        <option value="Delivery (Antar)">Delivery (Antar)</option>
+        <option value="Delivery (Area Perum GNC)">Delivery (Area Perum GNC)</option>
+        <option value="Delivery (Luar Perum GNC)">Delivery (Luar Perum GNC - Min. Rp 18.000)</option>
       </select>
+      <div class="min-order-info" id="min-order-info">
+        Minimal belanja Rp 18.000 untuk delivery di luar Perum Green Nongsa City (GNC).
+      </div>
     </div>
     <div class="form-group" id="address-wrap" style="display:none;">
       <label>Alamat Pengiriman *</label>
@@ -339,6 +348,7 @@
   const SHEET_TAB_NAME = "Menu_Stok";
   const QRIS_FILE_URL = "qris.jpg";
   const LEVEL3_FEE = 2000;
+  const MIN_ORDER_LUAR_GNC = 18000;
   const AUTO_PRINT_PDF_ON_WA = true;
   // ========================================================
 
@@ -615,6 +625,7 @@
   function toggleAddress() {
     const v = document.getElementById("delivery-type").value;
     document.getElementById("address-wrap").style.display = v.includes("Delivery") ? "block" : "none";
+    document.getElementById("min-order-info").style.display = v.includes("Luar Perum GNC") ? "block" : "none";
   }
 
   function toggleQRIS() {
@@ -674,7 +685,9 @@
     const orderCode = order.orderCode || buildOrderCode();
     order.orderCode = orderCode;
     const nowText = new Date().toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" });
-    const tipeSingkat = order.delivery.includes("Delivery") ? "Delivery" : "Pickup";
+    const tipeSingkat = order.delivery.includes("Luar Perum GNC")
+      ? "Deliv Luar GNC"
+      : (order.delivery.includes("Delivery") ? "Delivery GNC" : "Pickup");
 
     const itemsHtml = order.selected.map(s => `
       <div>
@@ -741,6 +754,10 @@
     const delivery = document.getElementById("delivery-type").value;
     const address = document.getElementById("cust-address").value.trim();
     if (delivery.includes("Delivery") && !address) { alert("Isi alamat pengiriman."); return null; }
+    if (delivery.includes("Luar Perum GNC") && total < MIN_ORDER_LUAR_GNC) {
+      alert(`Minimal belanja ${rupiah(MIN_ORDER_LUAR_GNC)} untuk delivery di luar Perum GNC. Total Anda saat ini ${rupiah(total)}.`);
+      return null;
+    }
     const note = document.getElementById("cust-note").value.trim();
     const payment = document.getElementById("payment-method").value;
     const qrisPaid = payment !== "QRIS" || document.getElementById("qris-paid-check").checked;
