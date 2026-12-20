@@ -185,9 +185,9 @@
   </div>
 
   <div class="card">
-    <h2 class="card-title">Level Pedas (0 - 3)</h2>
+    <h2 class="card-title">Level Pedas (0 - 3) *</h2>
     <div class="level-grid" onchange="calcTotal()">
-      <div><input type="radio" name="level" id="lvl0" value="Level 0 (Original)" checked><label for="lvl0">Level 0<br><small>Original</small></label></div>
+      <div><input type="radio" name="level" id="lvl0" value="Level 0 (Original)"><label for="lvl0">Level 0<br><small>Original</small></label></div>
       <div><input type="radio" name="level" id="lvl1" value="Level 1 (Sedang)"><label for="lvl1">Level 1<br><small>Sedang</small></label></div>
       <div><input type="radio" name="level" id="lvl2" value="Level 2 (Pedas)"><label for="lvl2">Level 2<br><small>Pedas</small></label></div>
       <div><input type="radio" name="level" id="lvl3" value="Level 3 (Extra Pedas)"><label for="lvl3">Level 3<br><small>+Rp 2.000</small></label></div>
@@ -322,7 +322,6 @@
     return Math.round(Number(normalized)) || 0;
   }
 
-  // Deteksi ketat agar tidak salah menandai item tersedia sebagai HABIS
   function isSoldOutStatus(rawStatus) {
     const s = String(rawStatus || "").trim().toLowerCase();
     if (!s || s === "tersedia" || s === "ready" || s === "aktif" || s === "ada") return false;
@@ -420,7 +419,6 @@
       }
       if (!nextItems.length) throw new Error("Daftar menu kosong");
 
-      // Cek item di keranjang yang baru saja habis di spreadsheet
       const newlySoldOut = [];
       for (const oldItem of items) {
         if (cart[oldItem.id] > 0) {
@@ -516,8 +514,8 @@
   }
 
   function getLevelFee(levelVal, itemsTotal) {
-    if (itemsTotal <= 0) return 0;
-    return String(levelVal || "").includes("Level 3") ? LEVEL3_FEE : 0;
+    if (itemsTotal <= 0 || !levelVal) return 0;
+    return String(levelVal).includes("Level 3") ? LEVEL3_FEE : 0;
   }
 
   function calcTotal() {
@@ -562,13 +560,17 @@
 
   function collectOrder() {
     const { itemsTotal, levelFee, total } = calcTotal();
-    if (total <= 0) { alert("Pilih minimal 1 item yang tersedia."); return null; }
+    if (itemsTotal <= 0) { alert("Pilih minimal 1 item yang tersedia."); return null; }
+
+    const levelEl = document.querySelector('input[name="level"]:checked');
+    if (!levelEl) { alert("Pilih level pedas terlebih dahulu."); return null; }
+    const level = levelEl.value;
+
     const name = document.getElementById("cust-name").value.trim();
     if (!name) { alert("Isi nama pemesan."); return null; }
     const delivery = document.getElementById("delivery-type").value;
     const address = document.getElementById("cust-address").value.trim();
     if (delivery.includes("Delivery") && !address) { alert("Isi alamat pengiriman."); return null; }
-    const level = document.querySelector('input[name="level"]:checked').value;
     const note = document.getElementById("cust-note").value.trim();
     const payment = document.getElementById("payment-method").value;
 
