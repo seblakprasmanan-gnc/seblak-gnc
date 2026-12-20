@@ -180,7 +180,7 @@
     }
     .btn-confirm-wa:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    /* Area Struk Khusus Print / Save as PDF */
+    /* Area Struk Simpel Khusus Print / Save as PDF */
     #receipt-print { display: none; }
     @media print {
       @page { size: 80mm auto; margin: 4mm; }
@@ -193,17 +193,20 @@
         width: 100%;
         color: #000;
         background: #fff;
-        font-size: 12px;
-        line-height: 1.45;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 11.5px;
+        line-height: 1.4;
       }
-      .rc-head { text-align: center; border-bottom: 1px dashed #000; padding-bottom: 8px; margin-bottom: 8px; }
-      .rc-head h2 { margin: 0; font-size: 15px; }
-      .rc-meta { margin-bottom: 8px; font-size: 11px; }
-      .rc-items { border-top: 1px dashed #000; border-bottom: 1px dashed #000; padding: 6px 0; margin-bottom: 8px; }
-      .rc-row { display: flex; justify-content: space-between; gap: 8px; margin: 3px 0; }
-      .rc-note { font-size: 10.5px; color: #333; padding-left: 8px; margin-bottom: 4px; }
-      .rc-total { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; margin-bottom: 8px; }
-      .rc-foot { text-align: center; font-size: 10.5px; border-top: 1px dashed #000; padding-top: 8px; }
+      .rc-head { text-align: center; padding-bottom: 6px; border-bottom: 1px dashed #000; }
+      .rc-head h2 { margin: 0; font-size: 14px; letter-spacing: 0.4px; }
+      .rc-sub { font-size: 10px; margin-top: 2px; }
+      .rc-meta { padding: 6px 0; font-size: 11px; border-bottom: 1px dashed #000; }
+      .rc-items { padding: 6px 0; border-bottom: 1px dashed #000; }
+      .rc-row { display: flex; justify-content: space-between; gap: 8px; margin: 2px 0; }
+      .rc-note { font-size: 10px; padding-left: 8px; margin-bottom: 3px; }
+      .rc-total { display: flex; justify-content: space-between; padding: 6px 0; font-size: 13px; font-weight: 700; border-bottom: 1px dashed #000; }
+      .rc-pay { padding: 6px 0 0; font-size: 11px; }
+      .rc-foot { text-align: center; padding-top: 6px; margin-top: 6px; border-top: 1px dashed #000; font-size: 10px; }
     }
   </style>
 </head>
@@ -670,6 +673,7 @@
     const orderCode = order.orderCode || buildOrderCode();
     order.orderCode = orderCode;
     const nowText = new Date().toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" });
+    const tipeSingkat = order.delivery.includes("Delivery") ? "Delivery" : "Pickup";
 
     const itemsHtml = order.selected.map(s => `
       <div>
@@ -677,7 +681,7 @@
           <span>${escapeHtml(s.name)} x${s.qty}</span>
           <span>${rupiah(s.subtotal)}</span>
         </div>
-        ${s.note ? `<div class="rc-note">Catatan: ${escapeHtml(s.note)}</div>` : ""}
+        ${s.note ? `<div class="rc-note">cat: ${escapeHtml(s.note)}</div>` : ""}
       </div>
     `).join("");
 
@@ -685,23 +689,20 @@
       ? `<div class="rc-row"><span>Biaya Level 3</span><span>${rupiah(order.levelFee)}</span></div>`
       : "";
 
-    const qrisStatus = order.payment === "QRIS"
-      ? (order.qrisPaid ? "Sudah dikonfirmasi bayar" : "Belum dikonfirmasi")
-      : "Bayar saat diterima";
+    const bayarText = order.payment === "QRIS"
+      ? (order.qrisPaid ? "QRIS (Konfirmasi)" : "QRIS")
+      : "Tunai / COD";
 
     document.getElementById("receipt-print").innerHTML = `
       <div class="rc-head">
         <h2>SEBLAK PRASMANAN GNC</h2>
-        <div>Struk Pesanan • ${escapeHtml(orderCode)}</div>
-        <div>${escapeHtml(nowText)}</div>
+        <div class="rc-sub">${escapeHtml(nowText)} &bull; #${escapeHtml(orderCode)}</div>
       </div>
       <div class="rc-meta">
-        <div>Nama: <strong>${escapeHtml(order.name)}</strong></div>
-        <div>Ambil: ${escapeHtml(order.delivery)}</div>
-        ${order.delivery.includes("Delivery") ? `<div>Alamat: ${escapeHtml(order.address)}</div>` : ""}
+        <div>Nama : ${escapeHtml(order.name)}</div>
+        <div>Tipe : ${escapeHtml(tipeSingkat)}</div>
+        ${order.delivery.includes("Delivery") ? `<div>Almt : ${escapeHtml(order.address)}</div>` : ""}
         <div>Pedas: ${escapeHtml(order.level)}</div>
-        <div>Bayar: ${escapeHtml(order.payment)} (${escapeHtml(qrisStatus)})</div>
-        ${order.note ? `<div>Catatan: ${escapeHtml(order.note)}</div>` : ""}
       </div>
       <div class="rc-items">
         ${itemsHtml}
@@ -711,10 +712,8 @@
         <span>TOTAL</span>
         <span>${rupiah(order.total)}</span>
       </div>
-      <div class="rc-foot">
-        Simpan / Save as PDF struk ini.<br>
-        Terima kasih sudah memesan!
-      </div>
+      <div class="rc-pay">Bayar: ${escapeHtml(bayarText)}</div>
+      <div class="rc-foot">Terima kasih sudah memesan!</div>
     `;
   }
 
