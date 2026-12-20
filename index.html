@@ -31,6 +31,7 @@
     .sync-badge {
       background: rgba(255,255,255,0.2); padding: 4px 10px;
       border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap;
+      border: 1px solid rgba(255,255,255,0.25);
     }
 
     .container { max-width: 680px; margin: 0 auto; padding: 14px; }
@@ -165,7 +166,7 @@
     <h1>Seblak Prasmanan GNC</h1>
     <p>Buka s.d. 22.00 • Stok otomatis dari Google Sheets</p>
   </div>
-  <span class="sync-badge" id="sync-status">Memuat...</span>
+  <button type="button" class="sync-badge" id="sync-status" title="Ketuk untuk sinkron ulang stok" onclick="loadFromSheet(false)">Memuat...</button>
 </header>
 
 <div class="container">
@@ -339,18 +340,20 @@
     const url = (rawUrl || "").trim();
     if (!url || url.includes("LINK_CSV_GOOGLE_SHEETS_ANDA")) return [];
     const urls = [];
-    const sep = url.includes("?") ? "&" : "?";
     const nonce = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-    urls.push(`${url}${sep}t=${nonce}`);
-    urls.push(url);
 
+    // Prioritaskan gviz CSV terlebih dahulu agar perubahan stok lebih cepat terbaca
     const match = url.match(/\/d\/e\/([^/]+)/);
     if (match && match[1]) {
       const gidMatch = url.match(/[?&]gid=(\d+)/);
       const gidParam = gidMatch ? `&gid=${gidMatch[1]}` : "";
       const sheetParam = SHEET_TAB_NAME ? `&sheet=${encodeURIComponent(SHEET_TAB_NAME)}` : "";
-      urls.push(`https://docs.google.com/spreadsheets/d/e/${match[1]}/gviz/tq?tqx=out:csv${gidParam}${sheetParam}&t=${nonce}`);
+      urls.push(`https://docs.google.com/spreadsheets/d/e/${match[1]}/gviz/tq?tqx=out:csv${gidParam}${sheetParam}&cachebust=${nonce}`);
     }
+
+    const sep = url.includes("?") ? "&" : "?";
+    urls.push(`${url}${sep}t=${nonce}`);
+    urls.push(url);
     return [...new Set(urls)];
   }
 
@@ -439,7 +442,8 @@
       }
 
       const soldCount = items.filter(it => it.soldOut).length;
-      badge.textContent = soldCount > 0 ? `Live • ${soldCount} Habis` : "Stok Live";
+      const jam = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+      badge.textContent = soldCount > 0 ? `Live ${jam} • ${soldCount} Habis` : `Live ${jam}`;
       renderAll();
       return { ok: true, newlySoldOut };
     } catch (err) {
