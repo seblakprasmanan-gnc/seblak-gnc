@@ -39,7 +39,23 @@
       background: var(--card); border-radius: 14px; padding: 16px; margin-bottom: 14px;
       border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.04);
     }
+    .card.disabled-card {
+      opacity: 0.55;
+      pointer-events: none;
+    }
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 12px;
+    }
+    .card-header .card-title { margin: 0; }
     .card-title { margin: 0 0 12px; font-size: 1rem; font-weight: 700; color: var(--primary-dark); }
+    .btn-toggle-card {
+      padding: 6px 12px; border-radius: 999px;
+      border: 1px solid var(--primary); background: #fff5f5;
+      color: var(--primary-dark); font-size: 0.78rem; font-weight: 700;
+      cursor: pointer; white-space: nowrap;
+    }
+    .card-body.collapsed { display: none; }
 
     .item-row {
       display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
@@ -80,12 +96,6 @@
     .qty-btn:disabled { opacity: 0.35; cursor: not-allowed; }
     .qty-val { min-width: 22px; text-align: center; font-weight: 700; }
 
-    .level-inline {
-      margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border);
-    }
-    .level-inline-title {
-      font-size: 0.86rem; font-weight: 700; color: var(--primary-dark); margin-bottom: 8px;
-    }
     .level-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
     .level-grid input { display: none; }
     .level-grid label {
@@ -95,8 +105,11 @@
     .level-grid input:checked + label {
       background: var(--primary); color: #fff; border-color: var(--primary);
     }
+    .level-grid input:disabled + label {
+      cursor: not-allowed;
+    }
     .level-hint {
-      font-size: 0.76rem; color: var(--muted); margin-top: 6px;
+      font-size: 0.76rem; color: var(--muted); margin-top: 8px;
     }
 
     .form-group { margin-bottom: 12px; }
@@ -243,19 +256,27 @@
   </div>
 
   <div class="card">
-    <h2 class="card-title">Topping Prasmanan</h2>
-    <div id="topping-list"><div class="loading-text">Memuat topping...</div></div>
-    <div class="min-order-info" id="topping-min-info"></div>
-    <div class="level-inline" id="topping-level-wrap">
-      <div class="level-inline-title">Level Pedas (0 - 3) *</div>
-      <div class="level-grid" onchange="calcTotal()">
-        <div><input type="radio" name="level" id="lvl0" value="Level 0 (Original)"><label for="lvl0">Level 0<br><small>Original</small></label></div>
-        <div><input type="radio" name="level" id="lvl1" value="Level 1 (Sedang)"><label for="lvl1">Level 1<br><small>Sedang</small></label></div>
-        <div><input type="radio" name="level" id="lvl2" value="Level 2 (Pedas)"><label for="lvl2">Level 2<br><small>Pedas</small></label></div>
-        <div><input type="radio" name="level" id="lvl3" value="Level 3 (Extra Pedas)"><label for="lvl3">Level 3<br><small>+Rp 2.000</small></label></div>
-      </div>
-      <div class="level-hint" id="level-hint">Berlaku untuk Menu Utama atau Topping Prasmanan.</div>
+    <div class="card-header">
+      <h2 class="card-title">Topping Prasmanan</h2>
+      <button type="button" class="btn-toggle-card" id="btn-toggle-topping" aria-expanded="false" aria-controls="topping-body" onclick="toggleToppingCard()">
+        Buka
+      </button>
     </div>
+    <div class="card-body collapsed" id="topping-body">
+      <div id="topping-list"><div class="loading-text">Memuat topping...</div></div>
+      <div class="min-order-info" id="topping-min-info"></div>
+    </div>
+  </div>
+
+  <div class="card disabled-card" id="level-card">
+    <h2 class="card-title">Level Pedas (0 - 3) *</h2>
+    <div class="level-grid" onchange="calcTotal()">
+      <div><input type="radio" name="level" id="lvl0" value="Level 0 (Original)" disabled><label for="lvl0">Level 0<br><small>Original</small></label></div>
+      <div><input type="radio" name="level" id="lvl1" value="Level 1 (Sedang)" disabled><label for="lvl1">Level 1<br><small>Sedang</small></label></div>
+      <div><input type="radio" name="level" id="lvl2" value="Level 2 (Pedas)" disabled><label for="lvl2">Level 2<br><small>Pedas</small></label></div>
+      <div><input type="radio" name="level" id="lvl3" value="Level 3 (Extra Pedas)" disabled><label for="lvl3">Level 3<br><small>+Rp 2.000</small></label></div>
+    </div>
+    <div class="level-hint" id="level-hint">Pilih Menu Utama atau Topping Prasmanan untuk menerapkan Level Pedas.</div>
   </div>
 
   <div class="card">
@@ -392,6 +413,7 @@
   let cart = {};
   let itemNotes = {};
   let pendingOrder = null;
+  let toppingCollapsed = true;
 
   function rupiah(n) {
     return "Rp " + Number(n || 0).toLocaleString("id-ID");
@@ -665,6 +687,45 @@
     renderAll();
   }
 
+  function getToppingSelectedQty() {
+    let qty = 0;
+    for (const item of items) {
+      if (!item.soldOut && item.category.includes("topping") && cart[item.id] > 0) {
+        qty += cart[item.id];
+      }
+    }
+    return qty;
+  }
+
+  function updateToppingToggleLabel() {
+    const btn = document.getElementById("btn-toggle-topping");
+    const body = document.getElementById("topping-body");
+    if (!btn || !body) return;
+
+    body.classList.toggle("collapsed", toppingCollapsed);
+    btn.setAttribute("aria-expanded", String(!toppingCollapsed));
+
+    const qty = getToppingSelectedQty();
+    const badge = qty > 0 ? ` (${qty} item)` : "";
+    btn.textContent = toppingCollapsed ? `Buka${badge}` : `Tutup${badge}`;
+  }
+
+  function toggleToppingCard() {
+    toppingCollapsed = !toppingCollapsed;
+    updateToppingToggleLabel();
+  }
+
+  function expandToppingCard(scrollIntoView = false) {
+    if (toppingCollapsed) {
+      toppingCollapsed = false;
+      updateToppingToggleLabel();
+    }
+    if (scrollIntoView) {
+      const target = document.getElementById("topping-min-info") || document.getElementById("topping-body");
+      if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }
+
   function getCategoryTotal(predicate) {
     let total = 0;
     for (const item of items) {
@@ -722,15 +783,25 @@
     const menuUtamaTotal = getMenuUtamaTotal();
     const toppingTotal = getToppingTotal();
     const foodTotal = menuUtamaTotal + toppingTotal;
+    const levelEnabled = foodTotal > 0;
+
+    const levelCard = document.getElementById("level-card");
+    const levelRadios = document.querySelectorAll('input[name="level"]');
+    levelRadios.forEach(radio => {
+      radio.disabled = !levelEnabled;
+    });
+    if (levelCard) {
+      levelCard.classList.toggle("disabled-card", !levelEnabled);
+    }
 
     const levelEl = document.querySelector('input[name="level"]:checked');
-    const levelVal = levelEl ? levelEl.value : "";
+    const levelVal = levelEnabled && levelEl ? levelEl.value : "";
     const levelFee = getLevelFee(levelVal, foodTotal);
     const total = itemsTotal + levelFee;
 
     const hintEl = document.getElementById("level-hint");
     if (hintEl) {
-      if (foodTotal <= 0) {
+      if (!levelEnabled) {
         hintEl.textContent = "Pilih Menu Utama atau Topping Prasmanan untuk menerapkan Level Pedas.";
       } else if (levelFee > 0) {
         hintEl.textContent = `${levelVal} aktif (+${rupiah(levelFee)}).`;
@@ -742,6 +813,7 @@
     }
 
     updateToppingMinInfo(menuUtamaTotal, toppingTotal);
+    updateToppingToggleLabel();
     document.getElementById("total-price").textContent = rupiah(total);
     return { itemsTotal, menuUtamaTotal, toppingTotal, foodTotal, levelFee, total };
   }
@@ -1155,7 +1227,12 @@
     const levelEl = document.querySelector('input[name="level"]:checked');
     let level = "";
     if (foodTotal > 0) {
-      if (!levelEl) { alert("Pilih level pedas terlebih dahulu."); return null; }
+      if (!levelEl) {
+        const levelCard = document.getElementById("level-card");
+        if (levelCard) levelCard.scrollIntoView({ behavior: "smooth", block: "center" });
+        alert("Pilih level pedas terlebih dahulu.");
+        return null;
+      }
       level = levelEl.value;
     }
 
@@ -1170,6 +1247,7 @@
       const minTopping = getToppingOnlyMin(delivery);
       if (toppingTotal < minTopping) {
         const areaLabel = delivery.includes("Luar Perum GNC") ? "luar Perum GNC" : "area GNC";
+        expandToppingCard(true);
         alert(
           `Minimal pemesanan hanya topping prasmanan (di luar minuman) untuk ${areaLabel} adalah ${rupiah(minTopping)}. Subtotal topping Anda saat ini ${rupiah(toppingTotal)}.`
         );
@@ -1359,6 +1437,7 @@
   }
 
   refreshModalAttachNote("");
+  updateToppingToggleLabel();
   loadFromSheet();
 </script>
 </body>
