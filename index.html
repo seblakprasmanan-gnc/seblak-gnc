@@ -1237,11 +1237,14 @@
     });
     if (order.levelFee > 0) lines.push(`- Biaya Level 3 = ${rupiah(order.levelFee)}`);
 
-    let msg = `*PESANAN SEBLAK PRASMANAN GNC*\nNo. Struk: ${order.orderCode}\nNama: ${order.name}\nPengambilan: ${order.delivery}\n`;
+    const divider = "--------------------------------";
+    let msg = `*PESANAN SEBLAK PRASMANAN GNC*\n${divider}\n`;
+    msg += `No. Struk: ${order.orderCode}\nNama: ${order.name}\nPengambilan: ${order.delivery}\n`;
     if (order.delivery.includes("Delivery")) msg += `Alamat: ${order.address}\n`;
     msg += `Level Pedas: ${order.level}\n`;
     if (order.note) msg += `Catatan Tambahan: ${order.note}\n`;
-    msg += `\n*Rincian:*\n${lines.join("\n")}\n\n*Total: ${rupiah(order.total)}*\nPembayaran: ${order.payment}`;
+    msg += `${divider}\n*Rincian:*\n${lines.join("\n")}\n${divider}\n`;
+    msg += `*Total: ${rupiah(order.total)}*\nPembayaran: ${order.payment}`;
     if (order.payment === "Transfer Bank") {
       msg += `\nRekening: ${BANK_NAME} ${BANK_REKENING} a.n. ${BANK_HOLDER}\nStatus Transfer: Sudah dikonfirmasi (lampirkan struk & bukti transfer)`;
     } else if (order.payment === "QRIS") {
