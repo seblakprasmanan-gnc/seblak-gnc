@@ -160,6 +160,9 @@
     }
     .modal-qris-gate label { display: flex; align-items: flex-start; gap: 8px; font-weight: 600; cursor: pointer; }
     .modal-qris-gate input { width: auto; margin-top: 2px; flex-shrink: 0; accent-color: var(--primary); }
+    .modal-attach-note {
+      font-size: 0.78rem; color: var(--muted); margin-bottom: 12px; line-height: 1.4;
+    }
 
     .sticky-bar {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
@@ -204,7 +207,7 @@
     .preview-item-note { font-size: 0.78rem; color: var(--muted); padding: 0 0 6px 8px; }
     .preview-total {
       display: flex; justify-content: space-between; font-size: 1.05rem; font-weight: 800;
-      color: var(--primary-dark); margin-bottom: 14px;
+      color: var(--primary-dark); margin-bottom: 12px;
     }
     .modal-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .btn-edit {
@@ -362,6 +365,9 @@
         <input type="checkbox" id="modal-payment-check" onchange="syncPaymentGate('modal')" />
         <span id="modal-payment-label">Konfirmasi: pembayaran sudah dilakukan sesuai total di atas.</span>
       </label>
+    </div>
+    <div class="modal-attach-note" id="modal-attach-note">
+      Saat kirim ke WhatsApp, file struk PNG akan terunduh otomatis—lampirkan struk dan bukti pembayaran (jika QRIS/Transfer) secara manual di chat.
     </div>
     <div class="modal-actions">
       <button type="button" class="btn-edit" onclick="closePreview()">Kembali Edit</button>
@@ -563,24 +569,33 @@
       const rows = await fetchMenuRows();
       const nextItems = rowsToItems(rows);
 
+      const nextCart = {};
+      const nextNotes = {};
       const newlySoldOut = [];
+
       for (const oldItem of items) {
-        if (cart[oldItem.id] > 0) {
-          const match = nextItems.find(
-            n => n.id === oldItem.id || normalizeName(n.name) === normalizeName(oldItem.name)
-          );
-          if (!match || match.soldOut) {
-            newlySoldOut.push(oldItem.name);
-            delete cart[oldItem.id];
-            if (match) delete cart[match.id];
+        const oldQty = cart[oldItem.id] || 0;
+        const oldNote = itemNotes[oldItem.id] || "";
+        const match = nextItems.find(
+          n => n.id === oldItem.id || normalizeName(n.name) === normalizeName(oldItem.name)
+        );
+        if (match) {
+          if (oldNote) nextNotes[match.id] = oldNote;
+          if (oldQty > 0) {
+            if (match.soldOut) {
+              newlySoldOut.push(oldItem.name);
+            } else {
+              nextCart[match.id] = oldQty;
+            }
           }
+        } else if (oldQty > 0) {
+          newlySoldOut.push(oldItem.name);
         }
       }
 
       items = nextItems;
-      for (const it of items) {
-        if (it.soldOut) delete cart[it.id];
-      }
+      cart = nextCart;
+      itemNotes = nextNotes;
 
       const soldCount = items.filter(it => it.soldOut).length;
       const jam = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
@@ -707,8 +722,6 @@
     document.getElementById("bank-box").style.display = isBank ? "block" : "none";
 
     if (!requiresPaymentProof(payment)) {
-      document.getElementById("payment-paid-check").checked = false;
-      document.getElementById("bank-paid-check").checked = false;
       document.getElementById("modal-payment-check").checked = false;
     } else {
       document.getElementById("modal-payment-check").checked = getFormPaymentCheck(payment);
@@ -736,14 +749,19 @@
     const needProof = requiresPaymentProof(payment);
     const gateBox = document.getElementById("modal-payment-gate");
     const gateLabel = document.getElementById("modal-payment-label");
+    const attachNote = document.getElementById("modal-attach-note");
     const confirmBtn = document.getElementById("btn-confirm-wa");
     const checked = document.getElementById("modal-payment-check").checked;
 
     gateBox.style.display = needProof ? "block" : "none";
     if (payment === "Transfer Bank") {
       gateLabel.textContent = `Konfirmasi: transfer ke ${BANK_NAME} (${BANK_REKENING} a.n. ${BANK_HOLDER}) sudah dilakukan sesuai total di atas.`;
+      attachNote.textContent = "Saat kirim ke WhatsApp, file struk PNG akan terunduh otomatis—lampirkan struk dan bukti transfer secara manual di chat.";
     } else if (payment === "QRIS") {
       gateLabel.textContent = "Konfirmasi: pembayaran QRIS sudah dilakukan sesuai total di atas.";
+      attachNote.textContent = "Saat kirim ke WhatsApp, file struk PNG akan terunduh otomatis—lampirkan struk dan bukti QRIS secara manual di chat.";
+    } else {
+      attachNote.textContent = "Saat kirim ke WhatsApp, file struk PNG akan terunduh otomatis jika Anda ingin melampirkannya di chat.";
     }
     confirmBtn.disabled = needProof && !checked;
   }
@@ -818,18 +836,37 @@
     return `GNC-${d.getFullYear().toString().slice(-2)}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${rnd}`;
   }
 
+  function splitLongToken(ctx, token, maxWidth) {
+    const parts = [];
+    let cur = "";
+    for (const ch of token) {
+      const test = cur + ch;
+      if (ctx.measureText(test).width <= maxWidth) {
+        cur = test;
+      } else {
+        if (cur) parts.push(cur);
+        cur = ch;
+      }
+    }
+    if (cur) parts.push(cur);
+    return parts;
+  }
+
   function wrapCanvasText(ctx, text, maxWidth) {
     const words = String(text || "").split(/\s+/).filter(Boolean);
     if (!words.length) return [""];
     const lines = [];
     let cur = "";
     for (const w of words) {
-      const test = cur ? `${cur} ${w}` : w;
-      if (ctx.measureText(test).width <= maxWidth) {
-        cur = test;
-      } else {
-        if (cur) lines.push(cur);
-        cur = w;
+      const tokens = ctx.measureText(w).width > maxWidth ? splitLongToken(ctx, w, maxWidth) : [w];
+      for (const tok of tokens) {
+        const test = cur ? `${cur} ${tok}` : tok;
+        if (ctx.measureText(test).width <= maxWidth) {
+          cur = test;
+        } else {
+          if (cur) lines.push(cur);
+          cur = tok;
+        }
       }
     }
     if (cur) lines.push(cur);
@@ -1206,9 +1243,9 @@
     if (order.note) msg += `Catatan Tambahan: ${order.note}\n`;
     msg += `\n*Rincian:*\n${lines.join("\n")}\n\n*Total: ${rupiah(order.total)}*\nPembayaran: ${order.payment}`;
     if (order.payment === "Transfer Bank") {
-      msg += `\nRekening: ${BANK_NAME} ${BANK_REKENING} a.n. ${BANK_HOLDER}\nStatus Transfer: Sudah dikonfirmasi (bukti transfer dilampirkan)`;
+      msg += `\nRekening: ${BANK_NAME} ${BANK_REKENING} a.n. ${BANK_HOLDER}\nStatus Transfer: Sudah dikonfirmasi (lampirkan struk & bukti transfer)`;
     } else if (order.payment === "QRIS") {
-      msg += `\nStatus QRIS: Sudah dikonfirmasi bayar (bukti transfer dilampirkan)`;
+      msg += `\nStatus QRIS: Sudah dikonfirmasi bayar (lampirkan struk & bukti QRIS)`;
     }
 
     if (AUTO_DOWNLOAD_PNG_ON_WA) {
