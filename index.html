@@ -716,31 +716,273 @@
     ].filter(g => g.items.length > 0);
   }
 
+  function wrapReceiptLines_(ctx, text, maxWidth) {
+    const words = String(text || "").split(/\s+/).filter(Boolean);
+    if (!words.length) return [""];
+    const lines = [];
+    let cur = "";
+    for (const w of words) {
+      const test = cur ? `${cur} ${w}` : w;
+      if (ctx.measureText(test).width <= maxWidth) {
+        cur = test;
+      } else {
+        if (cur) lines.push(cur);
+        if (ctx.measureText(w).width > maxWidth) {
+          let chunk = "";
+          for (const ch of w) {
+            const t = chunk + ch;
+            if (ctx.measureText(t).width <= maxWidth) chunk = t;
+            else { lines.push(chunk); chunk = ch; }
+          }
+          cur = chunk;
+        } else {
+          cur = w;
+        }
+      }
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  }
+
+  function drawReceiptRoundRect_(ctx, x, y, w, h, r) {
+    const radius = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+  }
+
   function renderReceiptCanvas(order) {
     order.orderCode = order.orderCode || buildOrderCode();
-    const s = RECEIPT_SCALE, w = RECEIPT_CARD_BASE_PX * s, pad = 16 * s;
-    const lines = [
-      `Seblak Prasmanan GNC • #${order.orderCode}`,
-      `Nama: ${order.name}`,
-      `Ambil: ${order.delivery}`,
-      ...(order.delivery.includes("Delivery") ? [`Alamat: ${order.address}`] : []),
-      `Bayar: ${order.payment}`,
-      ...(order.level ? [`Level: ${order.level}`] : []),
-      "--------------------------------",
-      ...order.selected.map(it => `${it.name} x${it.qty} = ${rupiah(it.subtotal)}`),
-      ...(order.levelFee > 0 ? [`Biaya Level 3 = ${rupiah(order.levelFee)}`] : []),
-      "--------------------------------",
-      `Total: ${rupiah(order.total)}`
+    const s = RECEIPT_SCALE;
+    const width = RECEIPT_CARD_BASE_PX * s;
+    const outerPad = 12 * s;
+    const innerPad = 14 * s;
+    const cardX = outerPad;
+    const cardW = width - outerPad * 2;
+    const contentX = cardX + innerPad;
+    const contentW = cardW - innerPad * 2;
+    const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+    const nowText = new Date().toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" });
+
+    const mctx = document.createElement("canvas").getContext("2d");
+
+    const metaRows = [
+      ["No. Struk", order.orderCode],
+      ["Nama", order.name],
+      ["Ambil", order.delivery],
+      ...(order.delivery && order.delivery.includes("Delivery") ? [["Alamat", order.address || "-"]] : []),
+      ["Bayar", order.payment === "Transfer Bank"
+        ? `Transfer Bank (${BANK_NAME} ${BANK_REKENING} a.n. ${BANK_HOLDER})`
+        : (order.payment || "-")],
+      ...(order.note ? [["Catatan", order.note]] : [])
     ];
+
+    const labelW = 72 * s;
+    const valueX = contentX + labelW + 10 * s;
+    const valueW = Math.max(80 * s, contentX + contentW - valueX);
+
+    mctx.font = `600 ${12 * s}px ${fontFamily}`;
+    const metaWrapped = metaRows.map(([k, v]) => ({
+      label: k,
+      lines: wrapReceiptLines_(mctx, v, valueW)
+    }));
+
+    const grouped = groupOrderItems(order.selected || []);
+    const levelAnchor = grouped.find(g => g.key === "paket")?.key
+      || grouped.find(g => g.key === "topping")?.key
+      || grouped[0]?.key || "";
+
+    const groupBlocks = grouped.map(grp => {
+      const rows = grp.items.map(it => {
+        const leftTxt = `${it.name} x${it.qty}`;
+        const rightTxt = rupiah(it.subtotal);
+        mctx.font = `700 ${13 * s}px ${fontFamily}`;
+        const rightW = mctx.measureText(rightTxt).width + 12 * s;
+        const leftLines = wrapReceiptLines_(mctx, leftTxt, Math.max(80 * s, contentW - rightW));
+        mctx.font = `500 ${11.5 * s}px ${fontFamily}`;
+        const noteLines = it.note ? wrapReceiptLines_(mctx, `Catatan: ${it.note}`, contentW - 12 * s) : [];
+        return { leftLines, rightTxt, noteLines };
+      });
+      const showLevel = grp.key === levelAnchor && Boolean(order.level);
+      mctx.font = `700 ${12 * s}px ${fontFamily}`;
+      const levelLines = showLevel ? wrapReceiptLines_(mctx, `Level Pedas: ${order.level}`, contentW - 12 * s) : [];
+      const hasFee = showLevel && Number(order.levelFee || 0) > 0;
+      return {
+        title: grp.title.toUpperCase(),
+        rows,
+        levelLines,
+        hasFee,
+        feeTxt: rupiah(order.levelFee)
+      };
+    });
+
+    const footerNote = order.payment === "Transfer Bank"
+      ? `Transfer ke ${BANK_NAME} ${BANK_REKENING} a.n. ${BANK_HOLDER}. Kirim bukti transfer di WhatsApp.`
+      : (order.payment === "QRIS"
+        ? "Pembayaran bisa setelah kirim pesanan. Jika sudah bayar, kirim bukti QRIS di WhatsApp."
+        : "Terima kasih sudah memesan di Seblak Prasmanan GNC.");
+    mctx.font = `500 ${11.5 * s}px ${fontFamily}`;
+    const footerLines = wrapReceiptLines_(mctx, footerNote, contentW);
+
+    const headerH = 72 * s;
+    let bodyH = headerH + 14 * s;
+    for (const m of metaWrapped) bodyH += Math.max(1, m.lines.length) * 18 * s + 4 * s;
+    bodyH += 16 * s;
+    for (const g of groupBlocks) {
+      bodyH += 28 * s;
+      for (const r of g.rows) {
+        bodyH += r.leftLines.length * 19 * s + 3 * s;
+        if (r.noteLines.length) bodyH += r.noteLines.length * 16 * s + 3 * s;
+      }
+      if (g.levelLines.length) bodyH += g.levelLines.length * 18 * s + 3 * s;
+      if (g.hasFee) bodyH += 21 * s;
+      bodyH += 10 * s;
+    }
+    bodyH += 48 * s;
+    bodyH += footerLines.length * 17 * s + 24 * s;
+
     const canvas = document.createElement("canvas");
-    canvas.width = w; canvas.height = (lines.length * 24 + 48) * s;
+    canvas.width = width;
+    canvas.height = Math.round(bodyH + outerPad * 2);
     const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = "#991b1b"; ctx.fillRect(0, 0, canvas.width, 52 * s);
-    ctx.fillStyle = "#ffffff"; ctx.font = `800 ${16*s}px sans-serif`;
-    ctx.fillText("STRUK SEBLAK PRASMANAN GNC", pad, 32 * s);
-    ctx.fillStyle = "#111827"; ctx.font = `600 ${13*s}px sans-serif`;
-    lines.forEach((ln, i) => ctx.fillText(ln, pad, (76 + i * 24) * s));
+
+    ctx.fillStyle = "#f6f7f9";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const cardH = canvas.height - outerPad * 2;
+    ctx.save();
+    drawReceiptRoundRect_(ctx, cardX, outerPad, cardW, cardH, 14 * s);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.lineWidth = 1.4 * s;
+    ctx.strokeStyle = "#e5e7eb";
+    ctx.stroke();
+    ctx.clip();
+
+    const grad = ctx.createLinearGradient(cardX, outerPad, cardX + cardW, outerPad + headerH);
+    grad.addColorStop(0, "#991b1b");
+    grad.addColorStop(1, "#c81e1e");
+    ctx.fillStyle = grad;
+    ctx.fillRect(cardX, outerPad, cardW, headerH);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "left";
+    ctx.font = `800 ${17.5 * s}px ${fontFamily}`;
+    ctx.fillText("Rincian Pesanan", contentX, outerPad + 28 * s);
+    ctx.font = `500 ${11.5 * s}px ${fontFamily}`;
+    ctx.fillStyle = "rgba(255,255,255,0.92)";
+    ctx.fillText(`Seblak Prasmanan GNC • #${order.orderCode}`, contentX, outerPad + 47 * s);
+    ctx.fillText(nowText, contentX, outerPad + 62 * s);
+
+    let y = outerPad + headerH + 14 * s;
+    const colonX = contentX + labelW;
+    for (const m of metaWrapped) {
+      const lineY = y + 13 * s;
+      ctx.font = `700 ${12 * s}px ${fontFamily}`;
+      ctx.fillStyle = "#374151";
+      ctx.fillText(m.label, contentX, lineY);
+      ctx.fillText(":", colonX, lineY);
+
+      ctx.font = `500 ${12 * s}px ${fontFamily}`;
+      ctx.fillStyle = "#111827";
+      m.lines.forEach((ln, idx) => ctx.fillText(ln, valueX, lineY + idx * 18 * s));
+      y += Math.max(1, m.lines.length) * 18 * s + 4 * s;
+    }
+
+    y += 4 * s;
+    ctx.strokeStyle = "#e5e7eb";
+    ctx.lineWidth = 1.2 * s;
+    ctx.beginPath();
+    ctx.moveTo(contentX, y);
+    ctx.lineTo(contentX + contentW, y);
+    ctx.stroke();
+    y += 12 * s;
+
+    for (const g of groupBlocks) {
+      drawReceiptRoundRect_(ctx, contentX, y, contentW, 22 * s, 5 * s);
+      ctx.fillStyle = "#fff5f5";
+      ctx.fill();
+      ctx.fillStyle = "#c81e1e";
+      ctx.fillRect(contentX, y, 3.5 * s, 22 * s);
+
+      ctx.fillStyle = "#991b1b";
+      ctx.font = `800 ${11 * s}px ${fontFamily}`;
+      ctx.fillText(g.title, contentX + 10 * s, y + 15 * s);
+      y += 28 * s;
+
+      for (const r of g.rows) {
+        ctx.fillStyle = "#1f2937";
+        ctx.font = `700 ${13 * s}px ${fontFamily}`;
+        r.leftLines.forEach((ln, idx) => {
+          const ly = y + 14 * s + idx * 19 * s;
+          ctx.fillText(ln, contentX + 3 * s, ly);
+          if (idx === 0) {
+            ctx.textAlign = "right";
+            ctx.fillText(r.rightTxt, contentX + contentW, ly);
+            ctx.textAlign = "left";
+          }
+        });
+        y += r.leftLines.length * 19 * s + 3 * s;
+
+        if (r.noteLines.length) {
+          ctx.fillStyle = "#6b7280";
+          ctx.font = `500 ${11.5 * s}px ${fontFamily}`;
+          for (const nl of r.noteLines) {
+            ctx.fillText(nl, contentX + 10 * s, y + 12.5 * s);
+            y += 16 * s;
+          }
+          y += 3 * s;
+        }
+      }
+
+      if (g.levelLines.length) {
+        ctx.fillStyle = "#991b1b";
+        ctx.font = `700 ${12 * s}px ${fontFamily}`;
+        for (const ll of g.levelLines) {
+          ctx.fillText(ll, contentX + 10 * s, y + 13.5 * s);
+          y += 18 * s;
+        }
+      }
+      if (g.hasFee) {
+        ctx.fillStyle = "#1f2937";
+        ctx.font = `600 ${12.5 * s}px ${fontFamily}`;
+        ctx.fillText("Biaya Level 3", contentX + 3 * s, y + 14 * s);
+        ctx.textAlign = "right";
+        ctx.fillText(g.feeTxt, contentX + contentW, y + 14 * s);
+        ctx.textAlign = "left";
+        y += 21 * s;
+      }
+      y += 8 * s;
+    }
+
+    drawReceiptRoundRect_(ctx, contentX, y, contentW, 40 * s, 10 * s);
+    ctx.fillStyle = "#fff5f5";
+    ctx.fill();
+    ctx.strokeStyle = "#fecaca";
+    ctx.lineWidth = 1.2 * s;
+    ctx.stroke();
+
+    ctx.fillStyle = "#991b1b";
+    ctx.font = `800 ${14 * s}px ${fontFamily}`;
+    ctx.fillText("Total Tagihan", contentX + 11 * s, y + 25 * s);
+    ctx.textAlign = "right";
+    ctx.font = `800 ${15 * s}px ${fontFamily}`;
+    ctx.fillText(rupiah(order.total), contentX + contentW - 11 * s, y + 25 * s);
+    ctx.textAlign = "left";
+    y += 50 * s;
+
+    ctx.fillStyle = "#6b7280";
+    ctx.font = `500 ${11.5 * s}px ${fontFamily}`;
+    for (const fl of footerLines) {
+      ctx.fillText(fl, contentX, y + 13 * s);
+      y += 17 * s;
+    }
+
+    ctx.restore();
     return canvas;
   }
 
@@ -748,8 +990,23 @@
     const order = orderOverride || pendingOrder || collectOrder();
     if (!order) return;
     const canvas = renderReceiptCanvas(order);
-    const a = Object.assign(document.createElement("a"), { href: canvas.toDataURL("image/png"), download: `Struk-${order.orderCode}.png` });
-    document.body.appendChild(a); a.click(); a.remove();
+    const filename = `Struk-${order.orderCode || "Seblak-GNC"}.png`;
+    if (canvas.toBlob) {
+      canvas.toBlob(blob => {
+        if (!blob) {
+          const a = Object.assign(document.createElement("a"), { href: canvas.toDataURL("image/png"), download: filename });
+          document.body.appendChild(a); a.click(); a.remove();
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const a = Object.assign(document.createElement("a"), { href: url, download: filename });
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2500);
+      }, "image/png");
+    } else {
+      const a = Object.assign(document.createElement("a"), { href: canvas.toDataURL("image/png"), download: filename });
+      document.body.appendChild(a); a.click(); a.remove();
+    }
   }
 
   function collectOrder() {
