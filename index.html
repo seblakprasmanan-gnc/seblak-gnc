@@ -47,13 +47,37 @@
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
       margin-bottom: 12px;
     }
+    .card-header--interactive {
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      border-radius: 10px;
+      padding: 2px 4px;
+      margin: -2px -4px 10px;
+    }
+    .card-header--interactive:hover {
+      background: #fafafa;
+    }
     .card-header .card-title { margin: 0; }
     .card-title { margin: 0 0 12px; font-size: 1rem; font-weight: 700; color: var(--primary-dark); }
     .btn-toggle-card {
+      display: inline-flex; align-items: center; gap: 6px;
       padding: 6px 12px; border-radius: 999px;
       border: 1px solid var(--primary); background: #fff5f5;
       color: var(--primary-dark); font-size: 0.78rem; font-weight: 700;
       cursor: pointer; white-space: nowrap;
+      transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease;
+    }
+    .btn-toggle-card:active { transform: scale(0.96); }
+    .btn-toggle-card.is-open {
+      background: var(--primary); color: #fff;
+    }
+    .toggle-chevron {
+      width: 14px; height: 14px; flex-shrink: 0;
+      transition: transform 0.22s ease;
+    }
+    .btn-toggle-card.is-open .toggle-chevron {
+      transform: rotate(180deg);
     }
     .card-body.collapsed { display: none; }
 
@@ -256,10 +280,28 @@
   </div>
 
   <div class="card">
-    <div class="card-header">
+    <div
+      class="card-header card-header--interactive"
+      role="button"
+      tabindex="0"
+      aria-expanded="false"
+      aria-controls="topping-body"
+      onclick="toggleToppingCard()"
+      onkeydown="handleToppingHeaderKeydown(event)"
+    >
       <h2 class="card-title">Topping Prasmanan</h2>
-      <button type="button" class="btn-toggle-card" id="btn-toggle-topping" aria-expanded="false" aria-controls="topping-body" onclick="toggleToppingCard()">
-        Buka
+      <button
+        type="button"
+        class="btn-toggle-card"
+        id="btn-toggle-topping"
+        aria-expanded="false"
+        aria-controls="topping-body"
+        onclick="event.stopPropagation(); toggleToppingCard()"
+      >
+        <span class="toggle-label">Buka</span>
+        <svg class="toggle-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
       </button>
     </div>
     <div class="card-body collapsed" id="topping-body">
@@ -697,17 +739,35 @@
     return qty;
   }
 
+  function handleToppingHeaderKeydown(event) {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      toggleToppingCard();
+    }
+  }
+
   function updateToppingToggleLabel() {
     const btn = document.getElementById("btn-toggle-topping");
     const body = document.getElementById("topping-body");
+    const header = body ? body.previousElementSibling : null;
     if (!btn || !body) return;
 
+    const isOpen = !toppingCollapsed;
     body.classList.toggle("collapsed", toppingCollapsed);
-    btn.setAttribute("aria-expanded", String(!toppingCollapsed));
+    btn.classList.toggle("is-open", isOpen);
+    btn.setAttribute("aria-expanded", String(isOpen));
+    if (header && header.classList.contains("card-header--interactive")) {
+      header.setAttribute("aria-expanded", String(isOpen));
+    }
 
     const qty = getToppingSelectedQty();
     const badge = qty > 0 ? ` (${qty} item)` : "";
-    btn.textContent = toppingCollapsed ? `Buka${badge}` : `Tutup${badge}`;
+    const text = toppingCollapsed ? `Buka${badge}` : `Tutup${badge}`;
+
+    const labelEl = btn.querySelector(".toggle-label");
+    if (labelEl) labelEl.textContent = text;
+    btn.setAttribute("aria-label", `${text} Topping Prasmanan`);
+    btn.title = `${text} Topping Prasmanan`;
   }
 
   function toggleToppingCard() {
