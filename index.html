@@ -230,7 +230,7 @@
     }
     .csv-link { display: inline-block; margin-top: 6px; font-size: 0.8rem; color: var(--primary-dark); font-weight: 600; }
 
-    /* Modal Preview Pesanan */
+    /* Modal Rincian Pesanan */
     .modal-backdrop {
       display: none; position: fixed; inset: 0; z-index: 50;
       background: rgba(0,0,0,0.55); padding: 16px; overflow-y: auto;
@@ -518,7 +518,7 @@
 
 <div class="modal-backdrop" id="preview-modal" role="dialog" aria-modal="true" aria-labelledby="preview-title">
   <div class="modal-card">
-    <h3 class="modal-title" id="preview-title">Preview Pesanan Anda</h3>
+    <h3 class="modal-title" id="preview-title">Rincian Pesanan</h3>
     <div class="preview-meta" id="preview-meta"></div>
     <div class="preview-list" id="preview-list"></div>
     <div class="preview-total">
@@ -526,7 +526,7 @@
       <span id="preview-total">Rp 0</span>
     </div>
     <div class="modal-attach-note" id="modal-attach-note">
-      Saat kirim ke WhatsApp, kartu struk PNG akan terunduh otomatis. Pembayaran bisa dilakukan setelah pesanan terkirim; jika sudah transfer, kirim bukti transfer via WhatsApp.
+      Saat kirim ke WhatsApp, kartu struk PNG 57mm akan terunduh otomatis. Pembayaran bisa dilakukan setelah pesanan terkirim; jika sudah transfer, kirim bukti transfer via WhatsApp.
     </div>
     <div class="modal-actions">
       <button type="button" class="btn-edit" onclick="closePreview()">Kembali Edit</button>
@@ -542,7 +542,7 @@
     <h3 class="modal-title" id="thankyou-title" style="text-align:center;">Terima Kasih Sudah Memesan!</h3>
     <div class="thankyou-status" id="thankyou-status">Pesanan Anda sedang disiapkan setelah konfirmasi di WhatsApp.</div>
     <p class="modal-attach-note" id="thankyou-desc" style="text-align:center;margin-bottom:0;">
-      WhatsApp sudah dibuka dan kartu struk PNG telah terunduh.
+      WhatsApp sudah dibuka dan kartu struk PNG 57mm telah terunduh.
     </p>
     <div class="thankyou-summary" id="thankyou-summary"></div>
     <div class="thankyou-actions">
@@ -570,8 +570,8 @@
   const MIN_TOPPING_AREA_GNC = 15000;
   const MIN_TOPPING_LUAR_GNC = 18000;
   const AUTO_DOWNLOAD_PNG_ON_WA = true;
-  // Lebar kartu dasar 540px, di-render 3x (1620px) agar tajam di HP & WhatsApp
-  const RECEIPT_CARD_BASE_PX = 540;
+  // Lebar kartu 57mm (384px dasar), di-render 3x (1152px) agar tajam di HP & WhatsApp
+  const RECEIPT_CARD_BASE_PX = 384;
   const RECEIPT_SCALE = 3;
   // ========================================================
 
@@ -1067,11 +1067,11 @@
     const attachNote = document.getElementById("modal-attach-note");
     if (!attachNote) return;
     if (payment === "Transfer Bank") {
-      attachNote.textContent = `Saat kirim ke WhatsApp, kartu struk PNG akan terunduh otomatis. Transfer ke ${BANK_NAME} (${BANK_REKENING} a.n. ${BANK_HOLDER}) bisa dilakukan setelah pesanan terkirim; jika sudah transfer, kirim bukti transfer via WhatsApp.`;
+      attachNote.textContent = `Saat kirim ke WhatsApp, kartu struk PNG 57mm akan terunduh otomatis. Transfer ke ${BANK_NAME} (${BANK_REKENING} a.n. ${BANK_HOLDER}) bisa dilakukan setelah pesanan terkirim; jika sudah transfer, kirim bukti transfer via WhatsApp.`;
     } else if (payment === "QRIS") {
-      attachNote.textContent = "Saat kirim ke WhatsApp, kartu struk PNG akan terunduh otomatis. Pembayaran QRIS bisa dilakukan setelah pesanan terkirim; jika sudah bayar, kirim bukti bayar via WhatsApp.";
+      attachNote.textContent = "Saat kirim ke WhatsApp, kartu struk PNG 57mm akan terunduh otomatis. Pembayaran QRIS bisa dilakukan setelah pesanan terkirim; jika sudah bayar, kirim bukti bayar via WhatsApp.";
     } else {
-      attachNote.textContent = "Saat kirim ke WhatsApp, kartu struk PNG akan terunduh otomatis. Pembayaran bisa dilakukan setelah pesanan terkirim; jika sudah transfer, kirim bukti transfer via WhatsApp.";
+      attachNote.textContent = "Saat kirim ke WhatsApp, kartu struk PNG 57mm akan terunduh otomatis. Pembayaran bisa dilakukan setelah pesanan terkirim; jika sudah transfer, kirim bukti transfer via WhatsApp.";
     }
   }
 
@@ -1224,8 +1224,8 @@
 
     const s = RECEIPT_SCALE;
     const width = RECEIPT_CARD_BASE_PX * s;
-    const outerPad = 18 * s;
-    const innerPad = 18 * s;
+    const outerPad = 12 * s;
+    const innerPad = 14 * s;
     const cardX = outerPad;
     const cardW = width - outerPad * 2;
     const contentX = cardX + innerPad;
@@ -1238,14 +1238,14 @@
     const metaEntries = [
       ["No. Struk", orderCode],
       ["Nama", order.name],
-      ["Pengambilan", order.delivery],
+      ["Ambil", order.delivery],
       ...(order.delivery.includes("Delivery") ? [["Alamat", order.address]] : []),
-      ["Pembayaran", paymentDetail],
+      ["Bayar", paymentDetail],
       ...(order.note ? [["Catatan", order.note]] : [])
     ];
 
-    mctx.font = `600 ${14 * s}px ${fontFamily}`;
-    const labelW = 104 * s;
+    mctx.font = `600 ${12 * s}px ${fontFamily}`;
+    const labelW = 68 * s;
     const metaWrapped = metaEntries.map(([k, v]) => ({
       label: k,
       lines: wrapCanvasText(mctx, v, contentW - labelW)
@@ -1257,15 +1257,15 @@
       const rows = grp.items.map(item => {
         const leftText = `${item.name} x${item.qty}`;
         const rightText = rupiah(item.subtotal);
-        mctx.font = `700 ${15 * s}px ${fontFamily}`;
-        const rightW = mctx.measureText(rightText).width + 14 * s;
-        const leftLines = wrapCanvasText(mctx, leftText, Math.max(120 * s, contentW - rightW));
-        mctx.font = `400 ${13 * s}px ${fontFamily}`;
-        const noteLines = item.note ? wrapCanvasText(mctx, `Catatan: ${item.note}`, contentW - 12 * s) : [];
+        mctx.font = `700 ${13 * s}px ${fontFamily}`;
+        const rightW = mctx.measureText(rightText).width + 10 * s;
+        const leftLines = wrapCanvasText(mctx, leftText, Math.max(84 * s, contentW - rightW));
+        mctx.font = `400 ${11.5 * s}px ${fontFamily}`;
+        const noteLines = item.note ? wrapCanvasText(mctx, `Catatan: ${item.note}`, contentW - 10 * s) : [];
         return { leftLines, rightText, noteLines };
       });
       const showLevel = grp.key === levelAnchorKey && Boolean(order.level);
-      const levelLines = showLevel ? wrapCanvasText(mctx, `Level Pedas: ${order.level}`, contentW - 12 * s) : [];
+      const levelLines = showLevel ? wrapCanvasText(mctx, `Level Pedas: ${order.level}`, contentW - 10 * s) : [];
       const hasFee = showLevel && order.levelFee > 0;
       return { title: grp.title.toUpperCase(), rows, levelLines, hasFee, feeText: rupiah(order.levelFee) };
     });
@@ -1275,26 +1275,26 @@
       : (order.payment === "QRIS"
         ? "Pembayaran bisa setelah kirim pesanan. Jika sudah bayar, kirim bukti QRIS di WhatsApp."
         : "Terima kasih sudah memesan di Seblak Prasmanan GNC.");
-    mctx.font = `500 ${13 * s}px ${fontFamily}`;
+    mctx.font = `500 ${11.5 * s}px ${fontFamily}`;
     const footerLines = wrapCanvasText(mctx, footerNote, contentW);
 
-    let bodyH = (18 + 86 + 18) * s;
-    for (const m of metaWrapped) bodyH += Math.max(1, m.lines.length) * 21 * s + 4 * s;
-    bodyH += 16 * s;
+    let bodyH = (12 + 72 + 14) * s;
+    for (const m of metaWrapped) bodyH += Math.max(1, m.lines.length) * 18 * s + 4 * s;
+    bodyH += 14 * s;
 
     for (const g of groupBlocks) {
-      bodyH += 30 * s;
+      bodyH += 26 * s;
       for (const r of g.rows) {
-        bodyH += r.leftLines.length * 22 * s + 4 * s;
-        bodyH += r.noteLines.length * 18 * s + (r.noteLines.length ? 4 * s : 0);
+        bodyH += r.leftLines.length * 19 * s + 3 * s;
+        bodyH += r.noteLines.length * 16 * s + (r.noteLines.length ? 3 * s : 0);
       }
-      if (g.levelLines.length) bodyH += g.levelLines.length * 20 * s + 4 * s;
-      if (g.hasFee) bodyH += 24 * s;
-      bodyH += 14 * s;
+      if (g.levelLines.length) bodyH += g.levelLines.length * 18 * s + 3 * s;
+      if (g.hasFee) bodyH += 21 * s;
+      bodyH += 12 * s;
     }
 
-    bodyH += 54 * s;
-    bodyH += footerLines.length * 19 * s + 28 * s;
+    bodyH += 46 * s;
+    bodyH += footerLines.length * 17 * s + 22 * s;
 
     const canvas = document.createElement("canvas");
     canvas.width = width;
@@ -1308,15 +1308,15 @@
 
     const cardH = canvas.height - outerPad * 2;
     ctx.save();
-    drawRoundRect(ctx, cardX, outerPad, cardW, cardH, 18 * s);
+    drawRoundRect(ctx, cardX, outerPad, cardW, cardH, 14 * s);
     ctx.fillStyle = "#ffffff";
     ctx.fill();
-    ctx.lineWidth = 1.5 * s;
+    ctx.lineWidth = 1.4 * s;
     ctx.strokeStyle = "#e5e7eb";
     ctx.stroke();
     ctx.clip();
 
-    const headerH = 86 * s;
+    const headerH = 72 * s;
     const grad = ctx.createLinearGradient(cardX, outerPad, cardX + cardW, outerPad + headerH);
     grad.addColorStop(0, "#991b1b");
     grad.addColorStop(1, "#c81e1e");
@@ -1325,68 +1325,69 @@
 
     ctx.fillStyle = "#ffffff";
     ctx.textAlign = "left";
-    ctx.font = `800 ${21 * s}px ${fontFamily}`;
-    ctx.fillText("Preview Pesanan Anda", contentX, outerPad + 36 * s);
-    ctx.font = `500 ${13.5 * s}px ${fontFamily}`;
+    ctx.font = `800 ${17.5 * s}px ${fontFamily}`;
+    ctx.fillText("Rincian Pesanan", contentX, outerPad + 30 * s);
+    ctx.font = `500 ${11.5 * s}px ${fontFamily}`;
     ctx.fillStyle = "rgba(255,255,255,0.92)";
-    ctx.fillText(`Seblak Prasmanan GNC • #${orderCode} • ${nowText}`, contentX, outerPad + 63 * s);
+    ctx.fillText(`Seblak Prasmanan GNC • #${orderCode}`, contentX, outerPad + 50 * s);
+    ctx.fillText(`${nowText} • 57mm`, contentX, outerPad + 64 * s);
 
-    let y = outerPad + headerH + 18 * s;
+    let y = outerPad + headerH + 14 * s;
 
     ctx.textAlign = "left";
     for (const m of metaWrapped) {
-      ctx.font = `700 ${14 * s}px ${fontFamily}`;
+      ctx.font = `700 ${12 * s}px ${fontFamily}`;
       ctx.fillStyle = "#374151";
-      ctx.fillText(`${m.label}:`, contentX, y + 15 * s);
-      ctx.font = `500 ${14 * s}px ${fontFamily}`;
+      ctx.fillText(`${m.label}:`, contentX, y + 13 * s);
+      ctx.font = `500 ${12 * s}px ${fontFamily}`;
       ctx.fillStyle = "#111827";
       m.lines.forEach((line, idx) => {
-        ctx.fillText(line, contentX + labelW, y + 15 * s + idx * 21 * s);
+        ctx.fillText(line, contentX + labelW, y + 13 * s + idx * 18 * s);
       });
-      y += Math.max(1, m.lines.length) * 21 * s + 4 * s;
+      y += Math.max(1, m.lines.length) * 18 * s + 4 * s;
     }
 
-    y += 6 * s;
+    y += 4 * s;
     ctx.strokeStyle = "#e5e7eb";
     ctx.lineWidth = 1.2 * s;
     ctx.beginPath();
     ctx.moveTo(contentX, y);
     ctx.lineTo(contentX + contentW, y);
     ctx.stroke();
-    y += 14 * s;
+    y += 12 * s;
 
     for (const g of groupBlocks) {
-      drawRoundRect(ctx, contentX, y, contentW, 26 * s, 6 * s);
+      drawRoundRect(ctx, contentX, y, contentW, 22 * s, 5 * s);
       ctx.fillStyle = "#fff5f5";
       ctx.fill();
       ctx.fillStyle = "#c81e1e";
-      ctx.fillRect(contentX, y, 4 * s, 26 * s);
+      ctx.fillRect(contentX, y, 3.5 * s, 22 * s);
 
       ctx.fillStyle = "#991b1b";
-      ctx.font = `800 ${12.5 * s}px ${fontFamily}`;
-      ctx.fillText(g.title, contentX + 12 * s, y + 17.5 * s);
-      y += 32 * s;
+      ctx.font = `800 ${11 * s}px ${fontFamily}`;
+      ctx.fillText(g.title, contentX + 10 * s, y + 15 * s);
+      y += 28 * s;
 
       for (const r of g.rows) {
         ctx.fillStyle = "#1f2937";
-        ctx.font = `700 ${15 * s}px ${fontFamily}`;
+        ctx.font = `700 ${13 * s}px ${fontFamily}`;
         r.leftLines.forEach((ll, idx) => {
-          const ly = y + 16 * s + idx * 22 * s;
-          ctx.fillText(ll, contentX + 4 * s, ly);
+          const ly = y + 14 * s + idx * 19 * s;
+          ctx.fillText(ll, contentX + 3 * s, ly);
           if (idx === 0) {
             ctx.textAlign = "right";
             ctx.fillText(r.rightText, contentX + contentW, ly);
             ctx.textAlign = "left";
           }
         });
-        y += r.leftLines.length * 22 * s + 3 * s;
+        y += r.leftLines.length * 19 * s + 3 * s;
 
         if (r.noteLines.length) {
           ctx.fillStyle = "#6b7280";
-          ctx.font = `500 ${13 * s}px ${fontFamily}`;
+          ctx.font = `500 ${11.5 * s}px ${fontFamily}`;
           for (const nl of r.noteLines) {
-            ctx.fillText(nl, contentX + 12 * s, y + 14 * s);
-            y += 18 * s;
+            ctx.fillText(nl, contentX + 10 * s, y + 12.5 * s);
+            y += 16 * s;
           }
           y += 3 * s;
         }
@@ -1394,25 +1395,25 @@
 
       if (g.levelLines.length) {
         ctx.fillStyle = "#991b1b";
-        ctx.font = `700 ${13.5 * s}px ${fontFamily}`;
+        ctx.font = `700 ${12 * s}px ${fontFamily}`;
         for (const ll of g.levelLines) {
-          ctx.fillText(ll, contentX + 12 * s, y + 15 * s);
-          y += 20 * s;
+          ctx.fillText(ll, contentX + 10 * s, y + 13.5 * s);
+          y += 18 * s;
         }
       }
       if (g.hasFee) {
         ctx.fillStyle = "#1f2937";
-        ctx.font = `600 ${14.5 * s}px ${fontFamily}`;
-        ctx.fillText("Biaya Level 3 (Extra Pedas)", contentX + 4 * s, y + 16 * s);
+        ctx.font = `600 ${12.5 * s}px ${fontFamily}`;
+        ctx.fillText("Biaya Level 3", contentX + 3 * s, y + 14 * s);
         ctx.textAlign = "right";
-        ctx.fillText(g.feeText, contentX + contentW, y + 16 * s);
+        ctx.fillText(g.feeText, contentX + contentW, y + 14 * s);
         ctx.textAlign = "left";
-        y += 24 * s;
+        y += 21 * s;
       }
-      y += 10 * s;
+      y += 8 * s;
     }
 
-    drawRoundRect(ctx, contentX, y, contentW, 46 * s, 12 * s);
+    drawRoundRect(ctx, contentX, y, contentW, 40 * s, 10 * s);
     ctx.fillStyle = "#fff5f5";
     ctx.fill();
     ctx.strokeStyle = "#fecaca";
@@ -1420,19 +1421,19 @@
     ctx.stroke();
 
     ctx.fillStyle = "#991b1b";
-    ctx.font = `800 ${16.5 * s}px ${fontFamily}`;
-    ctx.fillText("Total Tagihan", contentX + 14 * s, y + 29 * s);
+    ctx.font = `800 ${14 * s}px ${fontFamily}`;
+    ctx.fillText("Total Tagihan", contentX + 11 * s, y + 25 * s);
     ctx.textAlign = "right";
-    ctx.font = `800 ${18 * s}px ${fontFamily}`;
-    ctx.fillText(rupiah(order.total), contentX + contentW - 14 * s, y + 29 * s);
+    ctx.font = `800 ${15 * s}px ${fontFamily}`;
+    ctx.fillText(rupiah(order.total), contentX + contentW - 11 * s, y + 25 * s);
     ctx.textAlign = "left";
-    y += 58 * s;
+    y += 50 * s;
 
     ctx.fillStyle = "#6b7280";
-    ctx.font = `500 ${13 * s}px ${fontFamily}`;
+    ctx.font = `500 ${11.5 * s}px ${fontFamily}`;
     for (const fl of footerLines) {
-      ctx.fillText(fl, contentX, y + 14 * s);
-      y += 19 * s;
+      ctx.fillText(fl, contentX, y + 13 * s);
+      y += 17 * s;
     }
 
     ctx.restore();
@@ -1443,7 +1444,7 @@
     const order = orderOverride || pendingOrder || collectOrder();
     if (!order) return;
     const canvas = renderReceiptCanvas(order);
-    const filename = `Struk-${order.orderCode || "Seblak-GNC"}-Preview.png`;
+    const filename = `Struk-${order.orderCode || "Seblak-GNC"}-57mm.png`;
 
     if (canvas.toBlob) {
       canvas.toBlob(blob => {
@@ -1691,9 +1692,9 @@
 
     if (descEl) {
       if (popupBlocked) {
-        descEl.textContent = "Kartu struk PNG sudah diunduh, namun tab WhatsApp diblokir browser. Ketuk tombol Buka WhatsApp di bawah untuk mengirim pesanan.";
+        descEl.textContent = "Kartu struk PNG 57mm sudah diunduh, namun tab WhatsApp diblokir browser. Ketuk tombol Buka WhatsApp di bawah untuk mengirim pesanan.";
       } else if (AUTO_DOWNLOAD_PNG_ON_WA) {
-        descEl.textContent = "WhatsApp sudah dibuka dan kartu struk PNG telah terunduh. Kirim chat pesanannya (dan bukti bayar bila sudah transfer/QRIS).";
+        descEl.textContent = "WhatsApp sudah dibuka dan kartu struk PNG 57mm telah terunduh. Kirim chat pesanannya (dan bukti bayar bila sudah transfer/QRIS).";
       } else {
         descEl.textContent = "WhatsApp sudah dibuka. Kirim chat pesanannya dan lampirkan bukti bayar bila sudah transfer/QRIS.";
       }
