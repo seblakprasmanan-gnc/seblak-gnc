@@ -172,12 +172,15 @@
     .modal-backdrop {
       display: none; position: fixed; inset: 0; z-index: 50;
       background: rgba(0,0,0,0.55); padding: 16px; overflow-y: auto;
-      align-items: center; justify-content: center;
+      -webkit-overflow-scrolling: touch;
+      align-items: flex-start; justify-content: center;
     }
     .modal-backdrop.open { display: flex; }
     .modal-card {
       width: 100%; max-width: 520px; background: #fff; border-radius: 16px;
-      padding: 18px; box-shadow: 0 12px 32px rgba(0,0,0,0.25);
+      padding: 18px; margin: auto; max-height: calc(100dvh - 32px);
+      overflow-y: auto; -webkit-overflow-scrolling: touch;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.25);
     }
     .modal-title { margin: 0 0 10px; font-size: 1.05rem; font-weight: 800; color: var(--primary-dark); }
     .preview-meta { font-size: 0.86rem; line-height: 1.55; margin-bottom: 12px; }
@@ -873,7 +876,7 @@
     mctx.font = `400 ${16 * s}px ${fontFamily}`;
     const extraNotes = order.note ? wrapCanvasText(mctx, `Note : ${order.note}`, contentW) : [];
     const buktiLines = order.payment === "Transfer Bank"
-      ? wrapCanvasText(mctx, "Sudah TF? Kirim bukti via WA", contentW)
+      ? wrapCanvasText(mctx, "Sudah Transfer? Kirim bukti via WA", contentW)
       : (order.payment === "QRIS"
         ? wrapCanvasText(mctx, "Sudah QRIS? Kirim bukti via WA", contentW)
         : []);
@@ -1165,7 +1168,10 @@
     document.getElementById("preview-list").innerHTML = listHtml;
     document.getElementById("preview-total").textContent = rupiah(order.total);
     refreshModalAttachNote(order.payment);
-    document.getElementById("preview-modal").classList.add("open");
+    const modal = document.getElementById("preview-modal");
+    modal.classList.add("open");
+    modal.scrollTop = 0;
+    modal.querySelector(".modal-card").scrollTop = 0;
   }
 
   function closePreview() {
