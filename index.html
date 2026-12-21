@@ -191,7 +191,7 @@
 <header>
   <div>
     <h1>Seblak Prasmanan GNC</h1>
-    <p>Buka s.d. 22.00 • Stok update otomatis</p>
+    <p>Buka s.d. 22.00 • Pesan, Proses, Antar</p>
   </div>
   <button type="button" class="sync-badge" id="sync-status" title="Ketuk untuk sinkron ulang stok" onclick="loadFromSheet(false)">Memuat...</button>
 </header>
@@ -340,6 +340,16 @@
     return String(s || "").trim().toLowerCase();
   }
 
+  function slugifyPhotoName(name) {
+    return String(name || "")
+      .trim()
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+  }
+
   function detectDelimiter(text) {
     const firstLine = (text.split(/\r?\n/)[0] || "");
     const commas = (firstLine.match(/,/g) || []).length;
@@ -415,11 +425,15 @@
 
       let id = String(r[iId] || "").trim();
       if (!id || seenIds.has(id)) {
-        id = `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${i}`;
+        id = `${slugifyPhotoName(name) || "item"}-${i}`;
       }
       seenIds.add(id);
 
       const soldOut = isSoldOutStatus(r[iStatus]);
+      const rawPhoto = iFoto >= 0 ? String(r[iFoto] || "").trim() : "";
+      const slug = slugifyPhotoName(name);
+      const photo = rawPhoto || (slug ? `img/${slug}.png` : "");
+
       nextItems.push({
         id,
         category: String(r[iKat] || "Topping").trim().toLowerCase(),
@@ -427,7 +441,7 @@
         desc: String(r[iDesc] || "").trim(),
         price: parseHarga(r[iHarga]),
         soldOut,
-        photo: iFoto >= 0 ? String(r[iFoto] || "").trim() : ""
+        photo
       });
     }
     if (!nextItems.length) throw new Error("Daftar menu kosong");
