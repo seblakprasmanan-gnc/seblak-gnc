@@ -118,6 +118,42 @@
     }
     .qris-confirm-label input { width: auto; margin-top: 2px; flex-shrink: 0; accent-color: var(--primary); }
 
+    .bank-box {
+      display: none; background: #f8fafc;
+      border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px; margin-top: 10px;
+    }
+    .bank-header {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+    }
+    .bank-logo {
+      height: 28px; width: auto; flex-shrink: 0; display: block;
+    }
+    .bank-title { font-weight: 800; font-size: 0.95rem; color: #0f296a; }
+    .bank-rek-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px;
+    }
+    .bank-rek-label { font-size: 0.75rem; color: var(--muted); }
+    .bank-rek-num {
+      font-size: 1rem; font-weight: 800; letter-spacing: 0.4px; color: #0f172a;
+      user-select: all; -webkit-user-select: all; cursor: text;
+    }
+    .btn-copy-rek {
+      padding: 7px 12px; border-radius: 8px; border: 1px solid #0f296a;
+      background: #eff6ff; color: #0f296a; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+      white-space: nowrap;
+    }
+    .copy-toast {
+      margin-top: 8px; font-size: 0.78rem; font-weight: 600; color: #0f296a;
+      min-height: 18px;
+    }
+    .bank-confirm-label {
+      display: flex; align-items: flex-start; gap: 8px; text-align: left;
+      margin-top: 8px; padding: 10px 12px; border-radius: 10px;
+      background: #fff; border: 1px solid #cbd5e1; font-size: 0.83rem; font-weight: 600; cursor: pointer;
+    }
+    .bank-confirm-label input { width: auto; margin-top: 2px; flex-shrink: 0; accent-color: #0f296a; }
+
     .modal-qris-gate {
       display: none; margin-bottom: 12px; padding: 10px 12px; border-radius: 10px;
       background: #fff5f5; border: 1px solid #fecaca; font-size: 0.83rem;
@@ -191,7 +227,7 @@
 <header>
   <div>
     <h1>Seblak Prasmanan GNC</h1>
-    <p>Buka s.d. 22.00 • Pesan, Proses, Antar</p>
+    <p>Buka s.d. 22.00 • Ditunggu orderannya</p>
   </div>
   <button type="button" class="sync-badge" id="sync-status" title="Ketuk untuk sinkron ulang stok" onclick="loadFromSheet(false)">Memuat...</button>
 </header>
@@ -250,14 +286,17 @@
   </div>
 
   <div class="card">
-    <h2 class="card-title">Pembayaran</h2>
+    <h2 class="card-title">Pembayaran *</h2>
     <div class="form-group">
-      <select id="payment-method" onchange="toggleQRIS()">
+      <select id="payment-method" onchange="togglePayment()">
+        <option value="" selected disabled>-- Pilih Metode Pembayaran --</option>
         <option value="QRIS">QRIS (Scan Langsung)</option>
+        <option value="Transfer Bank">Transfer Bank</option>
         <option value="Tunai / COD">Tunai / COD</option>
       </select>
     </div>
-    <div class="qris-box" id="qris-box" style="display:block;">
+
+    <div class="qris-box" id="qris-box">
       <strong>Scan QRIS Seblak Prasmanan GNC</strong><br>
       <img id="qris-img" src="qris.jpg" alt="QRIS" onerror="this.style.display='none'" />
       <div>
@@ -265,8 +304,35 @@
       </div>
       <div style="font-size:0.8rem;color:#6b7280;margin-top:6px;">Bayar sesuai total, lalu kirim bukti transfer di WhatsApp.</div>
       <label class="qris-confirm-label">
-        <input type="checkbox" id="qris-paid-check" onchange="syncQrisGate('form')" />
+        <input type="checkbox" id="payment-paid-check" onchange="syncPaymentGate('form')" />
         <span>Saya sudah membayar QRIS sesuai total dan siap mengirim bukti transfer di WhatsApp.</span>
+      </label>
+    </div>
+
+    <div class="bank-box" id="bank-box">
+      <div class="bank-header">
+        <svg class="bank-logo" viewBox="0 0 160 44" role="img" aria-label="Logo Bank Mandiri" xmlns="http://www.w3.org/2000/svg">
+          <rect width="160" height="44" rx="8" fill="#003d79" />
+          <text x="16" y="29" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="800" letter-spacing="0.5">mandiri</text>
+          <path d="M126 11 L142 15 L126 19 Z" fill="#ffb700" />
+        </svg>
+        <div>
+          <div class="bank-title">Bank Mandiri</div>
+          <div style="font-size:0.78rem;color:var(--muted);">Transfer sesuai total tagihan</div>
+        </div>
+      </div>
+      <div class="bank-rek-row">
+        <div>
+          <div class="bank-rek-label">No. Rekening (ketuk atau salin)</div>
+          <div class="bank-rek-num" id="mandiri-rek" onclick="copyRekening(true)">1110025434040</div>
+          <div class="bank-rek-label" style="margin-top:2px;">a.n. <strong id="mandiri-holder">Nadia Zulfita</strong></div>
+        </div>
+        <button type="button" class="btn-copy-rek" id="btn-copy-rek" onclick="copyRekening(false)">Salin No. Rek</button>
+      </div>
+      <div class="copy-toast" id="copy-toast" aria-live="polite"></div>
+      <label class="bank-confirm-label">
+        <input type="checkbox" id="bank-paid-check" onchange="syncBankGate('form')" />
+        <span>Saya sudah transfer ke Bank Mandiri (1110025434040 a.n. Nadia Zulfita) sesuai total dan siap mengirim bukti transfer di WhatsApp.</span>
       </label>
     </div>
   </div>
@@ -291,10 +357,10 @@
       <span>Total Tagihan</span>
       <span id="preview-total">Rp 0</span>
     </div>
-    <div class="modal-qris-gate" id="modal-qris-gate">
+    <div class="modal-qris-gate" id="modal-payment-gate">
       <label>
-        <input type="checkbox" id="modal-qris-check" onchange="syncQrisGate('modal')" />
-        <span>Konfirmasi: pembayaran QRIS sudah dilakukan sesuai total di atas.</span>
+        <input type="checkbox" id="modal-payment-check" onchange="syncPaymentGate('modal')" />
+        <span id="modal-payment-label">Konfirmasi: pembayaran sudah dilakukan sesuai total di atas.</span>
       </label>
     </div>
     <div class="modal-actions">
@@ -315,6 +381,9 @@
   const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTdbCQjiV7kz5aa6lGGbtDVGOzgjvEQtYaD9f78MsGhZyFFEYfsnnEQYhxtfLVA7RzQzc-L8TTk7Bp_/pub?gid=0&single=true&output=csv";
   const SHEET_TAB_NAME = "Menu_Stok";
   const QRIS_FILE_URL = "qris.jpg";
+  const BANK_NAME = "Bank Mandiri";
+  const BANK_REKENING = "1110025434040";
+  const BANK_HOLDER = "Nadia Zulfita";
   const LEVEL3_FEE = 2000;
   const MIN_ORDER_LUAR_GNC = 18000;
   const AUTO_DOWNLOAD_PNG_ON_WA = true;
@@ -614,32 +683,114 @@
     document.getElementById("min-order-info").style.display = v.includes("Luar Perum GNC") ? "block" : "none";
   }
 
-  function toggleQRIS() {
-    const isQris = document.getElementById("payment-method").value === "QRIS";
+  function requiresPaymentProof(payment) {
+    return payment === "QRIS" || payment === "Transfer Bank";
+  }
+
+  function getFormPaymentCheck(payment) {
+    if (payment === "QRIS") return document.getElementById("payment-paid-check").checked;
+    if (payment === "Transfer Bank") return document.getElementById("bank-paid-check").checked;
+    return true;
+  }
+
+  function setFormPaymentCheck(payment, checked) {
+    if (payment === "QRIS") document.getElementById("payment-paid-check").checked = checked;
+    if (payment === "Transfer Bank") document.getElementById("bank-paid-check").checked = checked;
+  }
+
+  function togglePayment() {
+    const payment = document.getElementById("payment-method").value;
+    const isQris = payment === "QRIS";
+    const isBank = payment === "Transfer Bank";
+
     document.getElementById("qris-box").style.display = isQris ? "block" : "none";
-    if (!isQris) {
-      document.getElementById("qris-paid-check").checked = false;
-      document.getElementById("modal-qris-check").checked = false;
+    document.getElementById("bank-box").style.display = isBank ? "block" : "none";
+
+    if (!requiresPaymentProof(payment)) {
+      document.getElementById("payment-paid-check").checked = false;
+      document.getElementById("bank-paid-check").checked = false;
+      document.getElementById("modal-payment-check").checked = false;
+    } else {
+      document.getElementById("modal-payment-check").checked = getFormPaymentCheck(payment);
     }
-    refreshModalQrisGate();
+    refreshModalPaymentGate();
   }
 
-  function syncQrisGate(source) {
-    const formCheck = document.getElementById("qris-paid-check");
-    const modalCheck = document.getElementById("modal-qris-check");
-    if (source === "form") modalCheck.checked = formCheck.checked;
-    if (source === "modal") formCheck.checked = modalCheck.checked;
-    refreshModalQrisGate();
+  function syncPaymentGate(source) {
+    const payment = document.getElementById("payment-method").value;
+    const modalCheck = document.getElementById("modal-payment-check");
+    if (source === "form") {
+      modalCheck.checked = getFormPaymentCheck(payment);
+    } else if (source === "modal") {
+      setFormPaymentCheck(payment, modalCheck.checked);
+    }
+    refreshModalPaymentGate();
   }
 
-  function refreshModalQrisGate() {
-    const isQris = document.getElementById("payment-method").value === "QRIS";
-    const gateBox = document.getElementById("modal-qris-gate");
+  function syncBankGate(source) {
+    syncPaymentGate(source);
+  }
+
+  function refreshModalPaymentGate() {
+    const payment = document.getElementById("payment-method").value;
+    const needProof = requiresPaymentProof(payment);
+    const gateBox = document.getElementById("modal-payment-gate");
+    const gateLabel = document.getElementById("modal-payment-label");
     const confirmBtn = document.getElementById("btn-confirm-wa");
-    const checked = document.getElementById("modal-qris-check").checked;
+    const checked = document.getElementById("modal-payment-check").checked;
 
-    gateBox.style.display = isQris ? "block" : "none";
-    confirmBtn.disabled = isQris && !checked;
+    gateBox.style.display = needProof ? "block" : "none";
+    if (payment === "Transfer Bank") {
+      gateLabel.textContent = `Konfirmasi: transfer ke ${BANK_NAME} (${BANK_REKENING} a.n. ${BANK_HOLDER}) sudah dilakukan sesuai total di atas.`;
+    } else if (payment === "QRIS") {
+      gateLabel.textContent = "Konfirmasi: pembayaran QRIS sudah dilakukan sesuai total di atas.";
+    }
+    confirmBtn.disabled = needProof && !checked;
+  }
+
+  async function copyRekening(fromTap = false) {
+    const btn = document.getElementById("btn-copy-rek");
+    const toast = document.getElementById("copy-toast");
+    const original = btn.textContent;
+    let copied = false;
+
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(BANK_REKENING);
+        copied = true;
+      } catch (_) {
+        copied = false;
+      }
+    }
+
+    if (!copied) {
+      const ta = document.createElement("textarea");
+      ta.value = BANK_REKENING;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, BANK_REKENING.length);
+      try {
+        copied = document.execCommand("copy");
+      } catch (_) {
+        copied = false;
+      }
+      ta.remove();
+    }
+
+    if (toast) {
+      toast.textContent = copied
+        ? `No. rekening ${BANK_REKENING} (a.n. ${BANK_HOLDER}) berhasil disalin.`
+        : "Blok angka rekening di atas lalu pilih Salin.";
+    }
+
+    if (!fromTap && copied) {
+      btn.textContent = "Tersalin";
+      setTimeout(() => { btn.textContent = original; }, 1800);
+    }
   }
 
   async function downloadQRIS() {
@@ -705,8 +856,10 @@
       ? "Deliv Luar GNC"
       : (order.delivery.includes("Delivery") ? "Delivery GNC" : "Pickup");
     const bayarText = order.payment === "QRIS"
-      ? (order.qrisPaid ? "QRIS (Konfirmasi)" : "QRIS")
-      : "Tunai / COD";
+      ? (order.paymentConfirmed ? "QRIS (Konfirmasi)" : "QRIS")
+      : (order.payment === "Transfer Bank"
+        ? (order.paymentConfirmed ? "Mandiri (Konfirmasi)" : "Mandiri")
+        : "Tunai / COD");
 
     const s = RECEIPT_SCALE;
     const width = RECEIPT_57MM_BASE_PX * s;
@@ -745,7 +898,7 @@
       height += blk.noteLines.length * 18 * s;
     }
     if (order.levelFee > 0) height += 24 * s;
-    height += (10 + 32 + 10 + 22 + 6 + 10 + 24 + 16) * s;
+    height += (10 + 32 + 10 + 22 + (order.payment === "Transfer Bank" ? 40 : 0) + 6 + 10 + 24 + 16) * s;
 
     const canvas = document.createElement("canvas");
     canvas.width = width;
@@ -831,6 +984,14 @@
     ctx.fillText(`Bayar: ${bayarText}`, padX, Math.round(y + 16 * s));
     y += 22 * s;
 
+    if (order.payment === "Transfer Bank") {
+      ctx.font = `500 ${15 * s}px ${fontFamily}`;
+      ctx.fillText(`Rek  : ${BANK_REKENING}`, padX, Math.round(y + 15 * s));
+      y += 20 * s;
+      ctx.fillText(`a.n. : ${BANK_HOLDER}`, padX, Math.round(y + 15 * s));
+      y += 20 * s;
+    }
+
     for (const nl of extraNotes) {
       ctx.fillText(nl, padX, Math.round(y + 16 * s));
       y += 20 * s;
@@ -882,7 +1043,7 @@
     a.remove();
   }
 
-  function collectOrder(requireQrisPaid = true) {
+  function collectOrder(requirePaymentConfirmed = true) {
     const { itemsTotal, levelFee, total } = calcTotal();
     if (itemsTotal <= 0) { alert("Pilih minimal 1 item yang tersedia."); return null; }
 
@@ -901,10 +1062,17 @@
     }
     const note = document.getElementById("cust-note").value.trim();
     const payment = document.getElementById("payment-method").value;
-    const qrisPaid = payment !== "QRIS" || document.getElementById("qris-paid-check").checked;
+    if (!payment) { alert("Pilih metode pembayaran terlebih dahulu."); return null; }
 
-    if (requireQrisPaid && payment === "QRIS" && !qrisPaid) {
-      alert("Centang konfirmasi pembayaran QRIS terlebih dahulu sebelum melanjutkan pesanan.");
+    const needProof = requiresPaymentProof(payment);
+    const paymentConfirmed = !needProof || getFormPaymentCheck(payment);
+
+    if (requirePaymentConfirmed && needProof && !paymentConfirmed) {
+      if (payment === "Transfer Bank") {
+        alert(`Centang konfirmasi transfer ke ${BANK_NAME} (${BANK_REKENING} a.n. ${BANK_HOLDER}) terlebih dahulu sebelum melanjutkan pesanan.`);
+      } else {
+        alert("Centang konfirmasi pembayaran QRIS terlebih dahulu sebelum melanjutkan pesanan.");
+      }
       return null;
     }
 
@@ -922,7 +1090,7 @@
     }
     return {
       orderCode: pendingOrder?.orderCode || buildOrderCode(),
-      name, delivery, address, level, note, payment, qrisPaid, selected, itemsTotal, levelFee, total
+      name, delivery, address, level, note, payment, paymentConfirmed, selected, itemsTotal, levelFee, total
     };
   }
 
@@ -952,13 +1120,17 @@
     if (!order) return;
     pendingOrder = order;
 
+    const paymentDetail = order.payment === "Transfer Bank"
+      ? `Transfer Bank (${BANK_NAME} ${BANK_REKENING} a.n. ${BANK_HOLDER})`
+      : order.payment;
+
     let metaHtml = `
       <div><strong>No. Struk:</strong> ${escapeHtml(order.orderCode)}</div>
       <div><strong>Nama:</strong> ${escapeHtml(order.name)}</div>
       <div><strong>Pengambilan:</strong> ${escapeHtml(order.delivery)}</div>
       ${order.delivery.includes("Delivery") ? `<div><strong>Alamat:</strong> ${escapeHtml(order.address)}</div>` : ""}
       <div><strong>Level Pedas:</strong> ${escapeHtml(order.level)}</div>
-      <div><strong>Pembayaran:</strong> ${escapeHtml(order.payment)}</div>
+      <div><strong>Pembayaran:</strong> ${escapeHtml(paymentDetail)}</div>
       ${order.note ? `<div><strong>Catatan Tambahan:</strong> ${escapeHtml(order.note)}</div>` : ""}
     `;
     document.getElementById("preview-meta").innerHTML = metaHtml;
@@ -984,8 +1156,8 @@
 
     document.getElementById("preview-list").innerHTML = listHtml;
     document.getElementById("preview-total").textContent = rupiah(order.total);
-    document.getElementById("modal-qris-check").checked = document.getElementById("qris-paid-check").checked;
-    refreshModalQrisGate();
+    document.getElementById("modal-payment-check").checked = getFormPaymentCheck(order.payment);
+    refreshModalPaymentGate();
     document.getElementById("preview-modal").classList.add("open");
   }
 
@@ -996,7 +1168,7 @@
   async function checkoutWA() {
     const orderCheck = collectOrder(true);
     if (!orderCheck) {
-      refreshModalQrisGate();
+      refreshModalPaymentGate();
       return;
     }
 
@@ -1008,7 +1180,7 @@
     const sync = await loadFromSheet(true);
 
     confirmBtn.disabled = false;
-    refreshModalQrisGate();
+    refreshModalPaymentGate();
     confirmBtn.textContent = labelAsli;
 
     if (sync.ok && sync.newlySoldOut.length > 0) {
@@ -1033,7 +1205,11 @@
     msg += `Level Pedas: ${order.level}\n`;
     if (order.note) msg += `Catatan Tambahan: ${order.note}\n`;
     msg += `\n*Rincian:*\n${lines.join("\n")}\n\n*Total: ${rupiah(order.total)}*\nPembayaran: ${order.payment}`;
-    if (order.payment === "QRIS") msg += `\nStatus QRIS: Sudah dikonfirmasi bayar (bukti transfer dilampirkan)`;
+    if (order.payment === "Transfer Bank") {
+      msg += `\nRekening: ${BANK_NAME} ${BANK_REKENING} a.n. ${BANK_HOLDER}\nStatus Transfer: Sudah dikonfirmasi (bukti transfer dilampirkan)`;
+    } else if (order.payment === "QRIS") {
+      msg += `\nStatus QRIS: Sudah dikonfirmasi bayar (bukti transfer dilampirkan)`;
+    }
 
     if (AUTO_DOWNLOAD_PNG_ON_WA) {
       downloadReceiptPNG(order);
@@ -1044,6 +1220,7 @@
     window.open(`https://wa.me/${NOMOR_WA_TOKO}?text=${encodeURIComponent(msg)}`, "_blank");
   }
 
+  refreshModalPaymentGate();
   loadFromSheet();
 </script>
 </body>
