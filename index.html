@@ -105,9 +105,9 @@
       width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 0.92rem;
     }
     .min-order-info {
-      display: none; margin-top: 6px; padding: 8px 10px; border-radius: 8px;
+      display: none; margin-top: 8px; padding: 8px 10px; border-radius: 8px;
       background: #fff5f5; border: 1px solid #fecaca; color: var(--primary-dark);
-      font-size: 0.8rem; font-weight: 600;
+      font-size: 0.8rem; font-weight: 600; line-height: 1.4;
     }
 
     .qris-box {
@@ -240,21 +240,22 @@
   <div class="card">
     <h2 class="card-title">Paket / Menu Utama</h2>
     <div id="paket-list"><div class="loading-text">Memuat menu terbaru...</div></div>
-    <div class="level-inline" id="menu-level-wrap">
-      <div class="level-inline-title">Level Pedas Menu Utama (0 - 3) *</div>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">Topping Prasmanan</h2>
+    <div id="topping-list"><div class="loading-text">Memuat topping...</div></div>
+    <div class="min-order-info" id="topping-min-info"></div>
+    <div class="level-inline" id="topping-level-wrap">
+      <div class="level-inline-title">Level Pedas (0 - 3) *</div>
       <div class="level-grid" onchange="calcTotal()">
         <div><input type="radio" name="level" id="lvl0" value="Level 0 (Original)"><label for="lvl0">Level 0<br><small>Original</small></label></div>
         <div><input type="radio" name="level" id="lvl1" value="Level 1 (Sedang)"><label for="lvl1">Level 1<br><small>Sedang</small></label></div>
         <div><input type="radio" name="level" id="lvl2" value="Level 2 (Pedas)"><label for="lvl2">Level 2<br><small>Pedas</small></label></div>
         <div><input type="radio" name="level" id="lvl3" value="Level 3 (Extra Pedas)"><label for="lvl3">Level 3<br><small>+Rp 2.000</small></label></div>
       </div>
-      <div class="level-hint" id="level-hint">Berlaku untuk Menu Utama yang dipilih.</div>
+      <div class="level-hint" id="level-hint">Berlaku untuk Menu Utama atau Topping Prasmanan.</div>
     </div>
-  </div>
-
-  <div class="card">
-    <h2 class="card-title">Topping Prasmanan</h2>
-    <div id="topping-list"><div class="loading-text">Memuat topping...</div></div>
   </div>
 
   <div class="card">
@@ -379,6 +380,8 @@
   const BANK_HOLDER = "Nadia Zulfita";
   const LEVEL3_FEE = 2000;
   const MIN_ORDER_LUAR_GNC = 18000;
+  const MIN_TOPPING_AREA_GNC = 15000;
+  const MIN_TOPPING_LUAR_GNC = 18000;
   const AUTO_DOWNLOAD_PNG_ON_WA = true;
   // Lebar fisik tetap 57mm, di-render 3x (1152px) agar tajam di HP & WhatsApp
   const RECEIPT_57MM_BASE_PX = 384;
@@ -662,18 +665,52 @@
     renderAll();
   }
 
-  function getMenuUtamaTotal() {
+  function getCategoryTotal(predicate) {
     let total = 0;
     for (const item of items) {
-      if (!item.soldOut && item.category.includes("paket") && cart[item.id]) {
+      if (!item.soldOut && predicate(item) && cart[item.id]) {
         total += item.price * cart[item.id];
       }
     }
     return total;
   }
 
-  function getLevelFee(levelVal, menuUtamaTotal) {
-    if (menuUtamaTotal <= 0 || !levelVal) return 0;
+  function getMenuUtamaTotal() {
+    return getCategoryTotal(item => item.category.includes("paket"));
+  }
+
+  function getToppingTotal() {
+    return getCategoryTotal(item => item.category.includes("topping"));
+  }
+
+  function getToppingOnlyMin(delivery) {
+    return String(delivery || "").includes("Luar Perum GNC")
+      ? MIN_TOPPING_LUAR_GNC
+      : MIN_TOPPING_AREA_GNC;
+  }
+
+  function updateToppingMinInfo(menuUtamaTotal, toppingTotal) {
+    const el = document.getElementById("topping-min-info");
+    if (!el) return;
+
+    const delivery = document.getElementById("delivery-type").value;
+    const isToppingOnly = menuUtamaTotal === 0 && toppingTotal > 0;
+
+    if (!isToppingOnly) {
+      el.style.display = "none";
+      return;
+    }
+
+    const minReq = getToppingOnlyMin(delivery);
+    const areaLabel = delivery.includes("Luar Perum GNC") ? "luar Perum GNC" : "area GNC";
+    el.style.display = "block";
+    el.textContent = toppingTotal < minReq
+      ? `Subtotal topping (di luar minuman) untuk ${areaLabel} minimal ${rupiah(minReq)} (kurang ${rupiah(minReq - toppingTotal)}).`
+      : `Syarat minimal topping di luar minuman untuk ${areaLabel} (${rupiah(minReq)}) terpenuhi.`;
+  }
+
+  function getLevelFee(levelVal, foodTotal) {
+    if (foodTotal <= 0 || !levelVal) return 0;
     return String(levelVal).includes("Level 3") ? LEVEL3_FEE : 0;
   }
 
@@ -683,32 +720,37 @@
       if (!item.soldOut && cart[item.id]) itemsTotal += item.price * cart[item.id];
     }
     const menuUtamaTotal = getMenuUtamaTotal();
+    const toppingTotal = getToppingTotal();
+    const foodTotal = menuUtamaTotal + toppingTotal;
+
     const levelEl = document.querySelector('input[name="level"]:checked');
     const levelVal = levelEl ? levelEl.value : "";
-    const levelFee = getLevelFee(levelVal, menuUtamaTotal);
+    const levelFee = getLevelFee(levelVal, foodTotal);
     const total = itemsTotal + levelFee;
 
     const hintEl = document.getElementById("level-hint");
     if (hintEl) {
-      if (menuUtamaTotal <= 0) {
-        hintEl.textContent = "Pilih Menu Utama terlebih dahulu untuk menerapkan Level Pedas.";
+      if (foodTotal <= 0) {
+        hintEl.textContent = "Pilih Menu Utama atau Topping Prasmanan untuk menerapkan Level Pedas.";
       } else if (levelFee > 0) {
-        hintEl.textContent = `${levelVal} aktif untuk Menu Utama (+${rupiah(levelFee)}).`;
+        hintEl.textContent = `${levelVal} aktif (+${rupiah(levelFee)}).`;
       } else if (levelVal) {
-        hintEl.textContent = `${levelVal} aktif untuk Menu Utama.`;
+        hintEl.textContent = `${levelVal} aktif.`;
       } else {
-        hintEl.textContent = "Wajib dipilih untuk Menu Utama.";
+        hintEl.textContent = "Wajib dipilih untuk Menu Utama atau Topping Prasmanan.";
       }
     }
 
+    updateToppingMinInfo(menuUtamaTotal, toppingTotal);
     document.getElementById("total-price").textContent = rupiah(total);
-    return { itemsTotal, menuUtamaTotal, levelFee, total };
+    return { itemsTotal, menuUtamaTotal, toppingTotal, foodTotal, levelFee, total };
   }
 
   function toggleAddress() {
     const v = document.getElementById("delivery-type").value;
     document.getElementById("address-wrap").style.display = v.includes("Delivery") ? "block" : "none";
     document.getElementById("min-order-info").style.display = v.includes("Luar Perum GNC") ? "block" : "none";
+    calcTotal();
   }
 
   function togglePayment() {
@@ -814,6 +856,13 @@
     ].filter(g => g.items.length > 0);
   }
 
+  function getLevelAnchorKey(grouped, order) {
+    if (!order.level) return "";
+    if (grouped.some(g => g.key === "paket")) return "paket";
+    if (grouped.some(g => g.key === "topping")) return "topping";
+    return grouped[0]?.key || "";
+  }
+
   function splitLongToken(ctx, token, maxWidth) {
     const parts = [];
     let cur = "";
@@ -893,6 +942,7 @@
     ];
 
     const grouped = groupOrderItems(order.selected);
+    const levelAnchorKey = getLevelAnchorKey(grouped, order);
     const groupBlocks = grouped.map(grp => {
       const itemBlocks = grp.items.map(item => {
         const leftText = `${item.name} x${item.qty}`;
@@ -904,10 +954,11 @@
         const noteLines = item.note ? wrapCanvasText(mctx, `cat: ${item.note}`, contentW - 14 * s) : [];
         return { leftLines, rightText, noteLines };
       });
-      const levelLines = grp.key === "paket" && order.level
+      const isAnchor = grp.key === levelAnchorKey;
+      const levelLines = isAnchor && order.level
         ? wrapCanvasText(mctx, `Level: ${order.level}`, contentW - 8 * s)
         : [];
-      const feeText = grp.key === "paket" && order.levelFee > 0 ? rupiah(order.levelFee) : "";
+      const feeText = isAnchor && order.levelFee > 0 ? rupiah(order.levelFee) : "";
       return { key: grp.key, shortTitle: grp.shortTitle, itemBlocks, levelLines, feeText };
     });
 
@@ -1098,13 +1149,13 @@
   }
 
   function collectOrder() {
-    const { itemsTotal, menuUtamaTotal, levelFee, total } = calcTotal();
+    const { itemsTotal, menuUtamaTotal, toppingTotal, foodTotal, levelFee, total } = calcTotal();
     if (itemsTotal <= 0) { alert("Pilih minimal 1 item yang tersedia."); return null; }
 
     const levelEl = document.querySelector('input[name="level"]:checked');
     let level = "";
-    if (menuUtamaTotal > 0) {
-      if (!levelEl) { alert("Pilih level pedas untuk Menu Utama terlebih dahulu."); return null; }
+    if (foodTotal > 0) {
+      if (!levelEl) { alert("Pilih level pedas terlebih dahulu."); return null; }
       level = levelEl.value;
     }
 
@@ -1113,6 +1164,19 @@
     const delivery = document.getElementById("delivery-type").value;
     const address = document.getElementById("cust-address").value.trim();
     if (delivery.includes("Delivery") && !address) { alert("Isi alamat pengiriman."); return null; }
+
+    const isToppingOnly = menuUtamaTotal === 0 && toppingTotal > 0;
+    if (isToppingOnly) {
+      const minTopping = getToppingOnlyMin(delivery);
+      if (toppingTotal < minTopping) {
+        const areaLabel = delivery.includes("Luar Perum GNC") ? "luar Perum GNC" : "area GNC";
+        alert(
+          `Minimal pemesanan hanya topping prasmanan (di luar minuman) untuk ${areaLabel} adalah ${rupiah(minTopping)}. Subtotal topping Anda saat ini ${rupiah(toppingTotal)}.`
+        );
+        return null;
+      }
+    }
+
     if (delivery.includes("Luar Perum GNC") && total < MIN_ORDER_LUAR_GNC) {
       alert(`Minimal belanja ${rupiah(MIN_ORDER_LUAR_GNC)} untuk delivery di luar Perum GNC. Total Anda saat ini ${rupiah(total)}.`);
       return null;
@@ -1136,11 +1200,11 @@
     }
     return {
       orderCode: pendingOrder?.orderCode || buildOrderCode(),
-      name, delivery, address, level, note, payment, selected, itemsTotal, menuUtamaTotal, levelFee, total
+      name, delivery, address, level, note, payment, selected, itemsTotal, menuUtamaTotal, toppingTotal, foodTotal, levelFee, total
     };
   }
 
-  function renderPreviewGroup(grp, order) {
+  function renderPreviewGroup(grp, order, levelAnchorKey) {
     const rows = grp.items.map(s => `
       <div>
         <div class="preview-item">
@@ -1151,13 +1215,13 @@
       </div>
     `).join("");
 
-    let menuExtraHtml = "";
-    if (grp.key === "paket" && order.level) {
-      menuExtraHtml += `
+    let extraHtml = "";
+    if (grp.key === levelAnchorKey && order.level) {
+      extraHtml += `
         <div class="preview-item-note">Level Pedas: <strong>${escapeHtml(order.level)}</strong></div>
       `;
       if (order.levelFee > 0) {
-        menuExtraHtml += `
+        extraHtml += `
           <div class="preview-item">
             <span>Biaya Level 3 (Extra Pedas)</span>
             <strong>${rupiah(order.levelFee)}</strong>
@@ -1170,7 +1234,7 @@
       <div class="preview-group">
         <div class="preview-group-title">${escapeHtml(grp.title)}</div>
         ${rows}
-        ${menuExtraHtml}
+        ${extraHtml}
       </div>
     `;
   }
@@ -1216,7 +1280,8 @@
     document.getElementById("preview-meta").innerHTML = metaHtml;
 
     const grouped = groupOrderItems(order.selected);
-    const listHtml = grouped.map(grp => renderPreviewGroup(grp, order)).join("");
+    const levelAnchorKey = getLevelAnchorKey(grouped, order);
+    const listHtml = grouped.map(grp => renderPreviewGroup(grp, order, levelAnchorKey)).join("");
 
     document.getElementById("preview-list").innerHTML = listHtml;
     document.getElementById("preview-total").textContent = rupiah(order.total);
@@ -1258,12 +1323,13 @@
 
     const divider = "--------------------------------";
     const grouped = groupOrderItems(order.selected);
+    const levelAnchorKey = getLevelAnchorKey(grouped, order);
     const detailSections = grouped.map(grp => {
       const rows = grp.items.map(s => {
         const base = `- ${s.name} x${s.qty} = ${rupiah(s.subtotal)}`;
         return s.note ? `${base}\n  Catatan: ${s.note}` : base;
       });
-      if (grp.key === "paket" && order.level) {
+      if (grp.key === levelAnchorKey && order.level) {
         rows.push(`  Level Pedas: ${order.level}`);
         if (order.levelFee > 0) rows.push(`- Biaya Level 3 = ${rupiah(order.levelFee)}`);
       }
