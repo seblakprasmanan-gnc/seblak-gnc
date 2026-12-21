@@ -143,7 +143,7 @@
     }
 
     .modal-attach-note {
-      font-size: 0.78rem; color: var(--muted); margin-bottom: 12px; line-height: 1.4;
+      font-size: 0.78rem; color: var(--muted); margin-bottom: 12px; line-height: 1.45;
     }
 
     .sticky-bar {
@@ -294,7 +294,7 @@
       <div>
         <button type="button" class="btn-download-qris" onclick="downloadQRIS()">Download QRIS</button>
       </div>
-      <div style="font-size:0.8rem;color:#6b7280;margin-top:6px;">Pembayaran bisa dilakukan setelah kirim pesanan ke WhatsApp, lalu kirim bukti bayar di chat.</div>
+      <div style="font-size:0.8rem;color:#6b7280;margin-top:6px;">Pembayaran bisa dilakukan setelah kirim pesanan ke WhatsApp. Jika sudah bayar, kirim bukti bayar via WhatsApp.</div>
     </div>
 
     <div class="bank-box" id="bank-box">
@@ -306,7 +306,7 @@
         </svg>
         <div>
           <div class="bank-title">Bank Mandiri</div>
-          <div style="font-size:0.78rem;color:var(--muted);">Transfer bisa dilakukan setelah kirim pesanan ke WhatsApp</div>
+          <div style="font-size:0.78rem;color:var(--muted);">Transfer bisa dilakukan setelah kirim pesanan. Jika sudah transfer, kirim bukti transfer via WhatsApp.</div>
         </div>
       </div>
       <div class="bank-rek-row">
@@ -342,7 +342,7 @@
       <span id="preview-total">Rp 0</span>
     </div>
     <div class="modal-attach-note" id="modal-attach-note">
-      Saat kirim ke WhatsApp, file struk PNG akan terunduh otomatis. Pembayaran bisa dilakukan setelah pesanan terkirim, lalu lampirkan bukti bayar di chat jika diperlukan.
+      Saat kirim ke WhatsApp, file struk PNG akan terunduh otomatis. Pembayaran bisa dilakukan setelah pesanan terkirim; jika sudah transfer, kirim bukti transfer via WhatsApp.
     </div>
     <div class="modal-actions">
       <button type="button" class="btn-edit" onclick="closePreview()">Kembali Edit</button>
@@ -684,11 +684,11 @@
     const attachNote = document.getElementById("modal-attach-note");
     if (!attachNote) return;
     if (payment === "Transfer Bank") {
-      attachNote.textContent = `Saat kirim ke WhatsApp, file struk PNG akan terunduh otomatis. Transfer ke ${BANK_NAME} (${BANK_REKENING} a.n. ${BANK_HOLDER}) bisa dilakukan setelah pesanan terkirim, lalu lampirkan bukti transfer di chat.`;
+      attachNote.textContent = `Saat kirim ke WhatsApp, file struk PNG akan terunduh otomatis. Transfer ke ${BANK_NAME} (${BANK_REKENING} a.n. ${BANK_HOLDER}) bisa dilakukan setelah pesanan terkirim; jika sudah transfer, kirim bukti transfer via WhatsApp.`;
     } else if (payment === "QRIS") {
-      attachNote.textContent = "Saat kirim ke WhatsApp, file struk PNG akan terunduh otomatis. Pembayaran QRIS bisa dilakukan setelah pesanan terkirim, lalu lampirkan bukti bayar di chat.";
+      attachNote.textContent = "Saat kirim ke WhatsApp, file struk PNG akan terunduh otomatis. Pembayaran QRIS bisa dilakukan setelah pesanan terkirim; jika sudah bayar, kirim bukti bayar via WhatsApp.";
     } else {
-      attachNote.textContent = "Saat kirim ke WhatsApp, file struk PNG akan terunduh otomatis. Pembayaran bisa dilakukan setelah pesanan terkirim sesuai metode yang dipilih.";
+      attachNote.textContent = "Saat kirim ke WhatsApp, file struk PNG akan terunduh otomatis. Pembayaran bisa dilakukan setelah pesanan terkirim; jika sudah transfer, kirim bukti transfer via WhatsApp.";
     }
   }
 
@@ -760,6 +760,20 @@
     const pad = n => String(n).padStart(2, "0");
     const rnd = Math.floor(100 + Math.random() * 900);
     return `GNC-${d.getFullYear().toString().slice(-2)}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${rnd}`;
+  }
+
+  function groupOrderItems(selected) {
+    const paketItems = selected.filter(s => String(s.category || "").includes("paket"));
+    const toppingItems = selected.filter(s => String(s.category || "").includes("topping"));
+    const minumanItems = selected.filter(s => String(s.category || "").includes("minuman"));
+    const knownIds = new Set([...paketItems, ...toppingItems, ...minumanItems].map(s => s.id));
+    const lainItems = selected.filter(s => !knownIds.has(s.id));
+    return [
+      { title: "Menu Utama", shortTitle: "MENU UTAMA", items: paketItems },
+      { title: "Topping Prasmanan", shortTitle: "TOPPING", items: toppingItems },
+      { title: "Minuman Segar", shortTitle: "MINUMAN", items: minumanItems },
+      { title: "Lainnya", shortTitle: "LAINNYA", items: lainItems }
+    ].filter(g => g.items.length > 0);
   }
 
   function splitLongToken(ctx, token, maxWidth) {
@@ -841,27 +855,41 @@
       `Pedas: ${order.level}`
     ];
 
-    mctx.font = `700 ${17 * s}px ${fontFamily}`;
-    const itemBlocks = order.selected.map(item => {
-      const leftText = `${item.name} x${item.qty}`;
-      const rightText = rupiah(item.subtotal);
-      const rightW = mctx.measureText(rightText).width + 10 * s;
-      const leftLines = wrapCanvasText(mctx, leftText, Math.max(80 * s, contentW - rightW));
-      const noteLines = item.note ? wrapCanvasText(mctx, `cat: ${item.note}`, contentW - 14 * s) : [];
-      return { leftLines, rightText, noteLines };
+    const grouped = groupOrderItems(order.selected);
+    const groupBlocks = grouped.map(grp => {
+      const itemBlocks = grp.items.map(item => {
+        const leftText = `${item.name} x${item.qty}`;
+        const rightText = rupiah(item.subtotal);
+        mctx.font = `700 ${17 * s}px ${fontFamily}`;
+        const rightW = mctx.measureText(rightText).width + 10 * s;
+        const leftLines = wrapCanvasText(mctx, leftText, Math.max(80 * s, contentW - rightW));
+        mctx.font = `italic 600 ${14 * s}px ${fontFamily}`;
+        const noteLines = item.note ? wrapCanvasText(mctx, `cat: ${item.note}`, contentW - 14 * s) : [];
+        return { leftLines, rightText, noteLines };
+      });
+      return { shortTitle: grp.shortTitle, itemBlocks };
     });
 
     mctx.font = `400 ${16 * s}px ${fontFamily}`;
     const extraNotes = order.note ? wrapCanvasText(mctx, `Note : ${order.note}`, contentW) : [];
+    const buktiLines = order.payment === "Transfer Bank"
+      ? wrapCanvasText(mctx, "Sudah TF? Kirim bukti via WA", contentW)
+      : (order.payment === "QRIS"
+        ? wrapCanvasText(mctx, "Sudah QRIS? Kirim bukti via WA", contentW)
+        : []);
 
     let height = (16 + 28 + 24 + 10) * s;
     height += metaLines.length * 22 * s + 16 * s;
-    for (const blk of itemBlocks) {
-      height += blk.leftLines.length * 22 * s + 3 * s;
-      height += blk.noteLines.length * 18 * s;
+    for (const gblk of groupBlocks) {
+      height += 24 * s;
+      for (const blk of gblk.itemBlocks) {
+        height += blk.leftLines.length * 22 * s + 3 * s;
+        height += blk.noteLines.length * 18 * s;
+      }
+      height += 8 * s;
     }
     if (order.levelFee > 0) height += 24 * s;
-    height += (10 + 32 + 10 + 22 + (order.payment === "Transfer Bank" ? 40 : 0) + 6 + 10 + 24 + 16) * s;
+    height += (10 + 32 + 10 + 22 + (order.payment === "Transfer Bank" ? 40 : 0) + buktiLines.length * 20 + 6 + 10 + 24 + 16) * s;
 
     const canvas = document.createElement("canvas");
     canvas.width = width;
@@ -897,26 +925,33 @@
     drawDashedLine(ctx, padX, width - padX, Math.round(y));
     y += 10 * s;
 
-    for (const blk of itemBlocks) {
-      ctx.font = `700 ${17 * s}px ${fontFamily}`;
-      blk.leftLines.forEach((ll, idx) => {
-        const ly = Math.round(y + 16 * s);
-        ctx.fillText(ll, padX, ly);
-        if (idx === 0) {
-          ctx.textAlign = "right";
-          ctx.fillText(blk.rightText, width - padX, ly);
-          ctx.textAlign = "left";
+    for (const gblk of groupBlocks) {
+      ctx.font = `700 ${15 * s}px ${fontFamily}`;
+      ctx.fillText(`[${gblk.shortTitle}]`, padX, Math.round(y + 15 * s));
+      y += 22 * s;
+
+      for (const blk of gblk.itemBlocks) {
+        ctx.font = `700 ${17 * s}px ${fontFamily}`;
+        blk.leftLines.forEach((ll, idx) => {
+          const ly = Math.round(y + 16 * s);
+          ctx.fillText(ll, padX, ly);
+          if (idx === 0) {
+            ctx.textAlign = "right";
+            ctx.fillText(blk.rightText, width - padX, ly);
+            ctx.textAlign = "left";
+          }
+          y += 22 * s;
+        });
+        if (blk.noteLines.length) {
+          ctx.font = `italic 600 ${14 * s}px ${fontFamily}`;
+          for (const nl of blk.noteLines) {
+            ctx.fillText(nl, padX + 12 * s, Math.round(y + 14 * s));
+            y += 18 * s;
+          }
         }
-        y += 22 * s;
-      });
-      if (blk.noteLines.length) {
-        ctx.font = `italic 600 ${14 * s}px ${fontFamily}`;
-        for (const nl of blk.noteLines) {
-          ctx.fillText(nl, padX + 12 * s, Math.round(y + 14 * s));
-          y += 18 * s;
-        }
+        y += 3 * s;
       }
-      y += 3 * s;
+      y += 6 * s;
     }
 
     if (order.levelFee > 0) {
@@ -955,7 +990,14 @@
       y += 20 * s;
     }
 
+    for (const bl of buktiLines) {
+      ctx.font = `600 ${14 * s}px ${fontFamily}`;
+      ctx.fillText(bl, padX, Math.round(y + 14 * s));
+      y += 20 * s;
+    }
+
     for (const nl of extraNotes) {
+      ctx.font = `500 ${16 * s}px ${fontFamily}`;
       ctx.fillText(nl, padX, Math.round(y + 16 * s));
       y += 20 * s;
     }
@@ -1106,17 +1148,8 @@
     `;
     document.getElementById("preview-meta").innerHTML = metaHtml;
 
-    const paketItems = order.selected.filter(s => s.category.includes("paket"));
-    const toppingItems = order.selected.filter(s => s.category.includes("topping"));
-    const minumanItems = order.selected.filter(s => s.category.includes("minuman"));
-    const knownIds = new Set([...paketItems, ...toppingItems, ...minumanItems].map(s => s.id));
-    const lainItems = order.selected.filter(s => !knownIds.has(s.id));
-
-    let listHtml =
-      renderPreviewGroup("Menu Utama", paketItems) +
-      renderPreviewGroup("Topping Prasmanan", toppingItems) +
-      renderPreviewGroup("Minuman Segar", minumanItems) +
-      renderPreviewGroup("Lainnya", lainItems);
+    const grouped = groupOrderItems(order.selected);
+    let listHtml = grouped.map(grp => renderPreviewGroup(grp.title, grp.items)).join("");
 
     if (order.levelFee > 0) {
       listHtml += `
@@ -1164,24 +1197,31 @@
     const order = collectOrder() || pendingOrder;
     if (!order) return;
 
-    const lines = order.selected.map(s => {
-      const base = `- ${s.name} x${s.qty} = ${rupiah(s.subtotal)}`;
-      return s.note ? `${base}\n  Catatan: ${s.note}` : base;
-    });
-    if (order.levelFee > 0) lines.push(`- Biaya Level 3 = ${rupiah(order.levelFee)}`);
-
     const divider = "--------------------------------";
+    const grouped = groupOrderItems(order.selected);
+    const detailSections = grouped.map(grp => {
+      const rows = grp.items.map(s => {
+        const base = `- ${s.name} x${s.qty} = ${rupiah(s.subtotal)}`;
+        return s.note ? `${base}\n  Catatan: ${s.note}` : base;
+      });
+      return `*${grp.title}:*\n${rows.join("\n")}`;
+    });
+    if (order.levelFee > 0) {
+      detailSections.push(`*Biaya Tambahan:*\n- Biaya Level 3 = ${rupiah(order.levelFee)}`);
+    }
+
     let msg = `*PESANAN SEBLAK PRASMANAN GNC*\n${divider}\n`;
     msg += `No. Struk: ${order.orderCode}\nNama: ${order.name}\nPengambilan: ${order.delivery}\n`;
     if (order.delivery.includes("Delivery")) msg += `Alamat: ${order.address}\n`;
     msg += `Level Pedas: ${order.level}\n`;
     if (order.note) msg += `Catatan Tambahan: ${order.note}\n`;
-    msg += `${divider}\n*Rincian:*\n${lines.join("\n")}\n${divider}\n`;
+    msg += `${divider}\n${detailSections.join("\n\n")}\n${divider}\n`;
     msg += `*Total: ${rupiah(order.total)}*\nPembayaran: ${order.payment}`;
     if (order.payment === "Transfer Bank") {
-      msg += `\nRekening: ${BANK_NAME} ${BANK_REKENING} a.n. ${BANK_HOLDER}\nStatus Pembayaran: Akan dibayar setelah kirim pesanan (lampirkan bukti transfer)`;
+      msg += `\nRekening: ${BANK_NAME} ${BANK_REKENING} a.n. ${BANK_HOLDER}`;
+      msg += `\nInfo: Pembayaran bisa dilakukan setelah kirim pesanan. Jika sudah transfer, kirim bukti transfer via WhatsApp.`;
     } else if (order.payment === "QRIS") {
-      msg += `\nStatus Pembayaran: Akan dibayar setelah kirim pesanan (lampirkan bukti QRIS)`;
+      msg += `\nInfo: Pembayaran bisa dilakukan setelah kirim pesanan. Jika sudah bayar, kirim bukti QRIS via WhatsApp.`;
     }
 
     if (AUTO_DOWNLOAD_PNG_ON_WA) {
