@@ -111,12 +111,6 @@
       background: var(--primary-dark); color: #fff; text-decoration: none;
       font-size: 0.85rem; font-weight: 700; border: none; cursor: pointer;
     }
-    .qris-confirm-label {
-      display: flex; align-items: flex-start; gap: 8px; text-align: left;
-      margin-top: 12px; padding: 10px 12px; border-radius: 10px;
-      background: #fff; border: 1px solid #fecaca; font-size: 0.83rem; font-weight: 600; cursor: pointer;
-    }
-    .qris-confirm-label input { width: auto; margin-top: 2px; flex-shrink: 0; accent-color: var(--primary); }
 
     .bank-box {
       display: none; background: #f8fafc;
@@ -147,19 +141,7 @@
       margin-top: 8px; font-size: 0.78rem; font-weight: 600; color: #0f296a;
       min-height: 18px;
     }
-    .bank-confirm-label {
-      display: flex; align-items: flex-start; gap: 8px; text-align: left;
-      margin-top: 8px; padding: 10px 12px; border-radius: 10px;
-      background: #fff; border: 1px solid #cbd5e1; font-size: 0.83rem; font-weight: 600; cursor: pointer;
-    }
-    .bank-confirm-label input { width: auto; margin-top: 2px; flex-shrink: 0; accent-color: #0f296a; }
 
-    .modal-qris-gate {
-      display: none; margin-bottom: 12px; padding: 10px 12px; border-radius: 10px;
-      background: #fff5f5; border: 1px solid #fecaca; font-size: 0.83rem;
-    }
-    .modal-qris-gate label { display: flex; align-items: flex-start; gap: 8px; font-weight: 600; cursor: pointer; }
-    .modal-qris-gate input { width: auto; margin-top: 2px; flex-shrink: 0; accent-color: var(--primary); }
     .modal-attach-note {
       font-size: 0.78rem; color: var(--muted); margin-bottom: 12px; line-height: 1.4;
     }
@@ -202,6 +184,13 @@
     .preview-list {
       border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
       padding: 10px 0; margin-bottom: 12px; font-size: 0.88rem;
+    }
+    .preview-group { margin-bottom: 10px; }
+    .preview-group:last-child { margin-bottom: 0; }
+    .preview-group-title {
+      font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px;
+      color: var(--primary-dark); background: #fff5f5; border-left: 3px solid var(--primary);
+      padding: 4px 8px; border-radius: 4px; margin-bottom: 4px;
     }
     .preview-item { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; }
     .preview-item-note { font-size: 0.78rem; color: var(--muted); padding: 0 0 6px 8px; }
@@ -305,11 +294,7 @@
       <div>
         <button type="button" class="btn-download-qris" onclick="downloadQRIS()">Download QRIS</button>
       </div>
-      <div style="font-size:0.8rem;color:#6b7280;margin-top:6px;">Bayar sesuai total, lalu kirim bukti transfer di WhatsApp.</div>
-      <label class="qris-confirm-label">
-        <input type="checkbox" id="payment-paid-check" onchange="syncPaymentGate('form')" />
-        <span>Saya sudah membayar QRIS sesuai total dan siap mengirim bukti transfer di WhatsApp.</span>
-      </label>
+      <div style="font-size:0.8rem;color:#6b7280;margin-top:6px;">Pembayaran bisa dilakukan setelah kirim pesanan ke WhatsApp, lalu kirim bukti bayar di chat.</div>
     </div>
 
     <div class="bank-box" id="bank-box">
@@ -321,7 +306,7 @@
         </svg>
         <div>
           <div class="bank-title">Bank Mandiri</div>
-          <div style="font-size:0.78rem;color:var(--muted);">Transfer sesuai total tagihan</div>
+          <div style="font-size:0.78rem;color:var(--muted);">Transfer bisa dilakukan setelah kirim pesanan ke WhatsApp</div>
         </div>
       </div>
       <div class="bank-rek-row">
@@ -333,10 +318,6 @@
         <button type="button" class="btn-copy-rek" id="btn-copy-rek" onclick="copyRekening(false)">Salin No. Rek</button>
       </div>
       <div class="copy-toast" id="copy-toast" aria-live="polite"></div>
-      <label class="bank-confirm-label">
-        <input type="checkbox" id="bank-paid-check" onchange="syncBankGate('form')" />
-        <span>Saya sudah transfer ke Bank Mandiri (1110025434040 a.n. Nadia Zulfita) sesuai total dan siap mengirim bukti transfer di WhatsApp.</span>
-      </label>
     </div>
   </div>
 </div>
@@ -360,14 +341,8 @@
       <span>Total Tagihan</span>
       <span id="preview-total">Rp 0</span>
     </div>
-    <div class="modal-qris-gate" id="modal-payment-gate">
-      <label>
-        <input type="checkbox" id="modal-payment-check" onchange="syncPaymentGate('modal')" />
-        <span id="modal-payment-label">Konfirmasi: pembayaran sudah dilakukan sesuai total di atas.</span>
-      </label>
-    </div>
     <div class="modal-attach-note" id="modal-attach-note">
-      Saat kirim ke WhatsApp, file struk PNG akan terunduh otomatis—lampirkan struk dan bukti pembayaran (jika QRIS/Transfer) secara manual di chat.
+      Saat kirim ke WhatsApp, file struk PNG akan terunduh otomatis. Pembayaran bisa dilakukan setelah pesanan terkirim, lalu lampirkan bukti bayar di chat jika diperlukan.
     </div>
     <div class="modal-actions">
       <button type="button" class="btn-edit" onclick="closePreview()">Kembali Edit</button>
@@ -698,72 +673,23 @@
     document.getElementById("min-order-info").style.display = v.includes("Luar Perum GNC") ? "block" : "none";
   }
 
-  function requiresPaymentProof(payment) {
-    return payment === "QRIS" || payment === "Transfer Bank";
-  }
-
-  function getFormPaymentCheck(payment) {
-    if (payment === "QRIS") return document.getElementById("payment-paid-check").checked;
-    if (payment === "Transfer Bank") return document.getElementById("bank-paid-check").checked;
-    return true;
-  }
-
-  function setFormPaymentCheck(payment, checked) {
-    if (payment === "QRIS") document.getElementById("payment-paid-check").checked = checked;
-    if (payment === "Transfer Bank") document.getElementById("bank-paid-check").checked = checked;
-  }
-
   function togglePayment() {
     const payment = document.getElementById("payment-method").value;
-    const isQris = payment === "QRIS";
-    const isBank = payment === "Transfer Bank";
-
-    document.getElementById("qris-box").style.display = isQris ? "block" : "none";
-    document.getElementById("bank-box").style.display = isBank ? "block" : "none";
-
-    if (!requiresPaymentProof(payment)) {
-      document.getElementById("modal-payment-check").checked = false;
-    } else {
-      document.getElementById("modal-payment-check").checked = getFormPaymentCheck(payment);
-    }
-    refreshModalPaymentGate();
+    document.getElementById("qris-box").style.display = payment === "QRIS" ? "block" : "none";
+    document.getElementById("bank-box").style.display = payment === "Transfer Bank" ? "block" : "none";
+    refreshModalAttachNote(payment);
   }
 
-  function syncPaymentGate(source) {
-    const payment = document.getElementById("payment-method").value;
-    const modalCheck = document.getElementById("modal-payment-check");
-    if (source === "form") {
-      modalCheck.checked = getFormPaymentCheck(payment);
-    } else if (source === "modal") {
-      setFormPaymentCheck(payment, modalCheck.checked);
-    }
-    refreshModalPaymentGate();
-  }
-
-  function syncBankGate(source) {
-    syncPaymentGate(source);
-  }
-
-  function refreshModalPaymentGate() {
-    const payment = document.getElementById("payment-method").value;
-    const needProof = requiresPaymentProof(payment);
-    const gateBox = document.getElementById("modal-payment-gate");
-    const gateLabel = document.getElementById("modal-payment-label");
+  function refreshModalAttachNote(payment) {
     const attachNote = document.getElementById("modal-attach-note");
-    const confirmBtn = document.getElementById("btn-confirm-wa");
-    const checked = document.getElementById("modal-payment-check").checked;
-
-    gateBox.style.display = needProof ? "block" : "none";
+    if (!attachNote) return;
     if (payment === "Transfer Bank") {
-      gateLabel.textContent = `Konfirmasi: transfer ke ${BANK_NAME} (${BANK_REKENING} a.n. ${BANK_HOLDER}) sudah dilakukan sesuai total di atas.`;
-      attachNote.textContent = "Saat kirim ke WhatsApp, file struk PNG akan terunduh otomatis—lampirkan struk dan bukti transfer secara manual di chat.";
+      attachNote.textContent = `Saat kirim ke WhatsApp, file struk PNG akan terunduh otomatis. Transfer ke ${BANK_NAME} (${BANK_REKENING} a.n. ${BANK_HOLDER}) bisa dilakukan setelah pesanan terkirim, lalu lampirkan bukti transfer di chat.`;
     } else if (payment === "QRIS") {
-      gateLabel.textContent = "Konfirmasi: pembayaran QRIS sudah dilakukan sesuai total di atas.";
-      attachNote.textContent = "Saat kirim ke WhatsApp, file struk PNG akan terunduh otomatis—lampirkan struk dan bukti QRIS secara manual di chat.";
+      attachNote.textContent = "Saat kirim ke WhatsApp, file struk PNG akan terunduh otomatis. Pembayaran QRIS bisa dilakukan setelah pesanan terkirim, lalu lampirkan bukti bayar di chat.";
     } else {
-      attachNote.textContent = "Saat kirim ke WhatsApp, file struk PNG akan terunduh otomatis jika Anda ingin melampirkannya di chat.";
+      attachNote.textContent = "Saat kirim ke WhatsApp, file struk PNG akan terunduh otomatis. Pembayaran bisa dilakukan setelah pesanan terkirim sesuai metode yang dipilih.";
     }
-    confirmBtn.disabled = needProof && !checked;
   }
 
   async function copyRekening(fromTap = false) {
@@ -893,9 +819,9 @@
       ? "Deliv Luar GNC"
       : (order.delivery.includes("Delivery") ? "Delivery GNC" : "Pickup");
     const bayarText = order.payment === "QRIS"
-      ? (order.paymentConfirmed ? "QRIS (Konfirmasi)" : "QRIS")
+      ? "QRIS (Bayar stlh WA)"
       : (order.payment === "Transfer Bank"
-        ? (order.paymentConfirmed ? "Mandiri (Konfirmasi)" : "Mandiri")
+        ? "Mandiri (Bayar stlh WA)"
         : "Tunai / COD");
 
     const s = RECEIPT_SCALE;
@@ -1046,7 +972,7 @@
   }
 
   function downloadReceiptPNG(orderOverride = null) {
-    const order = orderOverride || pendingOrder || collectOrder(false);
+    const order = orderOverride || pendingOrder || collectOrder();
     if (!order) return;
     const canvas = renderReceiptCanvas(order);
     const filename = `Struk-${order.orderCode || "Seblak-GNC"}-57mm.png`;
@@ -1080,7 +1006,7 @@
     a.remove();
   }
 
-  function collectOrder(requirePaymentConfirmed = true) {
+  function collectOrder() {
     const { itemsTotal, levelFee, total } = calcTotal();
     if (itemsTotal <= 0) { alert("Pilih minimal 1 item yang tersedia."); return null; }
 
@@ -1101,23 +1027,12 @@
     const payment = document.getElementById("payment-method").value;
     if (!payment) { alert("Pilih metode pembayaran terlebih dahulu."); return null; }
 
-    const needProof = requiresPaymentProof(payment);
-    const paymentConfirmed = !needProof || getFormPaymentCheck(payment);
-
-    if (requirePaymentConfirmed && needProof && !paymentConfirmed) {
-      if (payment === "Transfer Bank") {
-        alert(`Centang konfirmasi transfer ke ${BANK_NAME} (${BANK_REKENING} a.n. ${BANK_HOLDER}) terlebih dahulu sebelum melanjutkan pesanan.`);
-      } else {
-        alert("Centang konfirmasi pembayaran QRIS terlebih dahulu sebelum melanjutkan pesanan.");
-      }
-      return null;
-    }
-
     const selected = [];
     for (const item of items) {
       if (!item.soldOut && cart[item.id] > 0) {
         selected.push({
           id: item.id,
+          category: item.category,
           name: item.name,
           qty: cart[item.id],
           subtotal: item.price * cart[item.id],
@@ -1127,12 +1042,31 @@
     }
     return {
       orderCode: pendingOrder?.orderCode || buildOrderCode(),
-      name, delivery, address, level, note, payment, paymentConfirmed, selected, itemsTotal, levelFee, total
+      name, delivery, address, level, note, payment, selected, itemsTotal, levelFee, total
     };
   }
 
+  function renderPreviewGroup(label, list) {
+    if (!list.length) return "";
+    const rows = list.map(s => `
+      <div>
+        <div class="preview-item">
+          <span>${escapeHtml(s.name)} x${s.qty}</span>
+          <strong>${rupiah(s.subtotal)}</strong>
+        </div>
+        ${s.note ? `<div class="preview-item-note">Catatan: ${escapeHtml(s.note)}</div>` : ""}
+      </div>
+    `).join("");
+    return `
+      <div class="preview-group">
+        <div class="preview-group-title">${escapeHtml(label)}</div>
+        ${rows}
+      </div>
+    `;
+  }
+
   async function openPreview() {
-    const orderAwal = collectOrder(false);
+    const orderAwal = collectOrder();
     if (!orderAwal) return;
 
     const btn = document.getElementById("btn-preview");
@@ -1153,7 +1087,7 @@
       return;
     }
 
-    const order = collectOrder(false);
+    const order = collectOrder();
     if (!order) return;
     pendingOrder = order;
 
@@ -1172,29 +1106,32 @@
     `;
     document.getElementById("preview-meta").innerHTML = metaHtml;
 
-    let listHtml = order.selected.map(s => `
-      <div>
-        <div class="preview-item">
-          <span>${escapeHtml(s.name)} x${s.qty}</span>
-          <strong>${rupiah(s.subtotal)}</strong>
-        </div>
-        ${s.note ? `<div class="preview-item-note">Catatan: ${escapeHtml(s.note)}</div>` : ""}
-      </div>
-    `).join("");
+    const paketItems = order.selected.filter(s => s.category.includes("paket"));
+    const toppingItems = order.selected.filter(s => s.category.includes("topping"));
+    const minumanItems = order.selected.filter(s => s.category.includes("minuman"));
+    const knownIds = new Set([...paketItems, ...toppingItems, ...minumanItems].map(s => s.id));
+    const lainItems = order.selected.filter(s => !knownIds.has(s.id));
+
+    let listHtml =
+      renderPreviewGroup("Menu Utama", paketItems) +
+      renderPreviewGroup("Topping Prasmanan", toppingItems) +
+      renderPreviewGroup("Minuman Segar", minumanItems) +
+      renderPreviewGroup("Lainnya", lainItems);
 
     if (order.levelFee > 0) {
       listHtml += `
-        <div class="preview-item">
-          <span>Biaya Level 3 (Extra Pedas)</span>
-          <strong>${rupiah(order.levelFee)}</strong>
+        <div class="preview-group">
+          <div class="preview-item">
+            <span>Biaya Level 3 (Extra Pedas)</span>
+            <strong>${rupiah(order.levelFee)}</strong>
+          </div>
         </div>
       `;
     }
 
     document.getElementById("preview-list").innerHTML = listHtml;
     document.getElementById("preview-total").textContent = rupiah(order.total);
-    document.getElementById("modal-payment-check").checked = getFormPaymentCheck(order.payment);
-    refreshModalPaymentGate();
+    refreshModalAttachNote(order.payment);
     document.getElementById("preview-modal").classList.add("open");
   }
 
@@ -1203,11 +1140,8 @@
   }
 
   async function checkoutWA() {
-    const orderCheck = collectOrder(true);
-    if (!orderCheck) {
-      refreshModalPaymentGate();
-      return;
-    }
+    const orderCheck = collectOrder();
+    if (!orderCheck) return;
 
     const confirmBtn = document.getElementById("btn-confirm-wa");
     const labelAsli = confirmBtn.textContent;
@@ -1217,7 +1151,6 @@
     const sync = await loadFromSheet(true);
 
     confirmBtn.disabled = false;
-    refreshModalPaymentGate();
     confirmBtn.textContent = labelAsli;
 
     if (sync.ok && sync.newlySoldOut.length > 0) {
@@ -1228,7 +1161,7 @@
       return;
     }
 
-    const order = collectOrder(true) || pendingOrder;
+    const order = collectOrder() || pendingOrder;
     if (!order) return;
 
     const lines = order.selected.map(s => {
@@ -1246,9 +1179,9 @@
     msg += `${divider}\n*Rincian:*\n${lines.join("\n")}\n${divider}\n`;
     msg += `*Total: ${rupiah(order.total)}*\nPembayaran: ${order.payment}`;
     if (order.payment === "Transfer Bank") {
-      msg += `\nRekening: ${BANK_NAME} ${BANK_REKENING} a.n. ${BANK_HOLDER}\nStatus Transfer: Sudah dikonfirmasi (lampirkan struk & bukti transfer)`;
+      msg += `\nRekening: ${BANK_NAME} ${BANK_REKENING} a.n. ${BANK_HOLDER}\nStatus Pembayaran: Akan dibayar setelah kirim pesanan (lampirkan bukti transfer)`;
     } else if (order.payment === "QRIS") {
-      msg += `\nStatus QRIS: Sudah dikonfirmasi bayar (lampirkan struk & bukti QRIS)`;
+      msg += `\nStatus Pembayaran: Akan dibayar setelah kirim pesanan (lampirkan bukti QRIS)`;
     }
 
     if (AUTO_DOWNLOAD_PNG_ON_WA) {
@@ -1260,7 +1193,7 @@
     window.open(`https://wa.me/${NOMOR_WA_TOKO}?text=${encodeURIComponent(msg)}`, "_blank");
   }
 
-  refreshModalPaymentGate();
+  refreshModalAttachNote("");
   loadFromSheet();
 </script>
 </body>
