@@ -526,7 +526,7 @@
       <span id="preview-total">Rp 0</span>
     </div>
     <div class="modal-attach-note" id="modal-attach-note">
-      Saat kirim ke WhatsApp, kartu struk PNG 57mm akan terunduh otomatis. Pembayaran bisa dilakukan setelah pesanan terkirim; jika sudah transfer, kirim bukti transfer via WhatsApp.
+      Saat kirim ke WhatsApp, kartu struk PNG akan terunduh otomatis. Pembayaran bisa dilakukan setelah pesanan terkirim; jika sudah transfer, kirim bukti transfer via WhatsApp.
     </div>
     <div class="modal-actions">
       <button type="button" class="btn-edit" onclick="closePreview()">Kembali Edit</button>
@@ -542,7 +542,7 @@
     <h3 class="modal-title" id="thankyou-title" style="text-align:center;">Terima Kasih Sudah Memesan!</h3>
     <div class="thankyou-status" id="thankyou-status">Pesanan Anda sedang disiapkan setelah konfirmasi di WhatsApp.</div>
     <p class="modal-attach-note" id="thankyou-desc" style="text-align:center;margin-bottom:0;">
-      WhatsApp sudah dibuka dan kartu struk PNG 57mm telah terunduh.
+      WhatsApp sudah dibuka dan kartu struk PNG telah terunduh.
     </p>
     <div class="thankyou-summary" id="thankyou-summary"></div>
     <div class="thankyou-actions">
@@ -1067,11 +1067,11 @@
     const attachNote = document.getElementById("modal-attach-note");
     if (!attachNote) return;
     if (payment === "Transfer Bank") {
-      attachNote.textContent = `Saat kirim ke WhatsApp, kartu struk PNG 57mm akan terunduh otomatis. Transfer ke ${BANK_NAME} (${BANK_REKENING} a.n. ${BANK_HOLDER}) bisa dilakukan setelah pesanan terkirim; jika sudah transfer, kirim bukti transfer via WhatsApp.`;
+      attachNote.textContent = `Saat kirim ke WhatsApp, kartu struk PNG akan terunduh otomatis. Transfer ke ${BANK_NAME} (${BANK_REKENING} a.n. ${BANK_HOLDER}) bisa dilakukan setelah pesanan terkirim; jika sudah transfer, kirim bukti transfer via WhatsApp.`;
     } else if (payment === "QRIS") {
-      attachNote.textContent = "Saat kirim ke WhatsApp, kartu struk PNG 57mm akan terunduh otomatis. Pembayaran QRIS bisa dilakukan setelah pesanan terkirim; jika sudah bayar, kirim bukti bayar via WhatsApp.";
+      attachNote.textContent = "Saat kirim ke WhatsApp, kartu struk PNG akan terunduh otomatis. Pembayaran QRIS bisa dilakukan setelah pesanan terkirim; jika sudah bayar, kirim bukti bayar via WhatsApp.";
     } else {
-      attachNote.textContent = "Saat kirim ke WhatsApp, kartu struk PNG 57mm akan terunduh otomatis. Pembayaran bisa dilakukan setelah pesanan terkirim; jika sudah transfer, kirim bukti transfer via WhatsApp.";
+      attachNote.textContent = "Saat kirim ke WhatsApp, kartu struk PNG akan terunduh otomatis. Pembayaran bisa dilakukan setelah pesanan terkirim; jika sudah transfer, kirim bukti transfer via WhatsApp.";
     }
   }
 
@@ -1282,7 +1282,7 @@
     mctx.font = `500 ${11.5 * s}px ${fontFamily}`;
     const footerLines = wrapCanvasText(mctx, footerNote, contentW);
 
-    let bodyH = (12 + 72 + 14) * s;
+    let bodyH = (12 + 66 + 14) * s;
     for (const m of metaWrapped) bodyH += Math.max(1, m.lines.length) * 18 * s + 4 * s;
     bodyH += 14 * s;
 
@@ -1320,7 +1320,7 @@
     ctx.stroke();
     ctx.clip();
 
-    const headerH = 72 * s;
+    const headerH = 66 * s;
     const grad = ctx.createLinearGradient(cardX, outerPad, cardX + cardW, outerPad + headerH);
     grad.addColorStop(0, "#991b1b");
     grad.addColorStop(1, "#c81e1e");
@@ -1330,11 +1330,11 @@
     ctx.fillStyle = "#ffffff";
     ctx.textAlign = "left";
     ctx.font = `800 ${17.5 * s}px ${fontFamily}`;
-    ctx.fillText("Rincian Pesanan", contentX, outerPad + 30 * s);
+    ctx.fillText("Rincian Pesanan", contentX, outerPad + 28 * s);
     ctx.font = `500 ${11.5 * s}px ${fontFamily}`;
     ctx.fillStyle = "rgba(255,255,255,0.92)";
-    ctx.fillText(`Seblak Prasmanan GNC • #${orderCode}`, contentX, outerPad + 50 * s);
-    ctx.fillText(`${nowText} • 57mm`, contentX, outerPad + 64 * s);
+    ctx.fillText(`Seblak Prasmanan GNC • #${orderCode}`, contentX, outerPad + 47 * s);
+    ctx.fillText(nowText, contentX, outerPad + 60 * s);
 
     let y = outerPad + headerH + 14 * s;
 
@@ -1454,7 +1454,7 @@
     const order = orderOverride || pendingOrder || collectOrder();
     if (!order) return;
     const canvas = renderReceiptCanvas(order);
-    const filename = `Struk-${order.orderCode || "Seblak-GNC"}-57mm.png`;
+    const filename = `Struk-${order.orderCode || "Seblak-GNC"}.png`;
 
     if (canvas.toBlob) {
       canvas.toBlob(blob => {
@@ -1702,9 +1702,9 @@
 
     if (descEl) {
       if (popupBlocked) {
-        descEl.textContent = "Kartu struk PNG 57mm sudah diunduh, namun tab WhatsApp diblokir browser. Ketuk tombol Buka WhatsApp di bawah untuk mengirim pesanan.";
+        descEl.textContent = "Kartu struk PNG sudah diunduh, namun tab WhatsApp diblokir browser. Ketuk tombol Buka WhatsApp di bawah untuk mengirim pesanan.";
       } else if (AUTO_DOWNLOAD_PNG_ON_WA) {
-        descEl.textContent = "WhatsApp sudah dibuka dan kartu struk PNG 57mm telah terunduh. Kirim chat pesanannya (dan bukti bayar bila sudah transfer/QRIS).";
+        descEl.textContent = "WhatsApp sudah dibuka dan kartu struk PNG telah terunduh. Kirim chat pesanannya (dan bukti bayar bila sudah transfer/QRIS).";
       } else {
         descEl.textContent = "WhatsApp sudah dibuka. Kirim chat pesanannya dan lampirkan bukti bayar bila sudah transfer/QRIS.";
       }
