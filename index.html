@@ -175,7 +175,7 @@
       flex: 1; min-width: 95px; padding: 11px; border-radius: 10px; border: 1px solid var(--border);
       background: #fff; color: var(--text); font-weight: 700; cursor: pointer;
     }
-    .btn-jpg {
+    .btn-png {
       flex: 1; min-width: 115px; padding: 11px; border-radius: 10px; border: 1px solid var(--primary-dark);
       background: #fff5f5; color: var(--primary-dark); font-weight: 700; cursor: pointer;
     }
@@ -299,7 +299,7 @@
     </div>
     <div class="modal-actions">
       <button type="button" class="btn-edit" onclick="closePreview()">Kembali Edit</button>
-      <button type="button" class="btn-jpg" onclick="downloadReceiptJPG()">Struk JPG</button>
+      <button type="button" class="btn-png" onclick="downloadReceiptPNG()">Download Struk</button>
       <button type="button" class="btn-confirm-wa" id="btn-confirm-wa" onclick="checkoutWA()">Kirim ke WhatsApp</button>
     </div>
   </div>
@@ -317,11 +317,10 @@
   const QRIS_FILE_URL = "qris.jpg";
   const LEVEL3_FEE = 2000;
   const MIN_ORDER_LUAR_GNC = 18000;
-  const AUTO_DOWNLOAD_JPG_ON_WA = true;
+  const AUTO_DOWNLOAD_PNG_ON_WA = true;
   // Lebar fisik tetap 57mm, di-render 3x (1152px) agar tajam di HP & WhatsApp
   const RECEIPT_57MM_BASE_PX = 384;
   const RECEIPT_SCALE = 3;
-  const RECEIPT_JPG_QUALITY = 0.95;
   // ========================================================
 
   let items = [];
@@ -833,17 +832,16 @@
     return canvas;
   }
 
-  function downloadReceiptJPG(orderOverride = null) {
+  function downloadReceiptPNG(orderOverride = null) {
     const order = orderOverride || pendingOrder || collectOrder(false);
     if (!order) return;
     const canvas = renderReceiptCanvas(order);
-    const filename = `Struk-${order.orderCode || "Seblak-GNC"}-57mm.jpg`;
+    const filename = `Struk-${order.orderCode || "Seblak-GNC"}-57mm.png`;
 
     if (canvas.toBlob) {
       canvas.toBlob(blob => {
         if (!blob) {
-          const dataUrl = canvas.toDataURL("image/jpeg", RECEIPT_JPG_QUALITY);
-          triggerDataDownload(dataUrl, filename);
+          triggerDataDownload(canvas.toDataURL("image/png"), filename);
           return;
         }
         const url = URL.createObjectURL(blob);
@@ -854,9 +852,9 @@
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 2500);
-      }, "image/jpeg", RECEIPT_JPG_QUALITY);
+      }, "image/png");
     } else {
-      triggerDataDownload(canvas.toDataURL("image/jpeg", RECEIPT_JPG_QUALITY), filename);
+      triggerDataDownload(canvas.toDataURL("image/png"), filename);
     }
   }
 
@@ -1022,8 +1020,8 @@
     msg += `\n*Rincian:*\n${lines.join("\n")}\n\n*Total: ${rupiah(order.total)}*\nPembayaran: ${order.payment}`;
     if (order.payment === "QRIS") msg += `\nStatus QRIS: Sudah dikonfirmasi bayar (bukti transfer dilampirkan)`;
 
-    if (AUTO_DOWNLOAD_JPG_ON_WA) {
-      downloadReceiptJPG(order);
+    if (AUTO_DOWNLOAD_PNG_ON_WA) {
+      downloadReceiptPNG(order);
     }
 
     pendingOrder = null;
