@@ -441,8 +441,9 @@
       <input type="text" id="cust-name" placeholder="Contoh: Rina" />
     </div>
     <div class="form-group">
-      <label>Pengambilan</label>
+      <label>Pengambilan *</label>
       <select id="delivery-type" onchange="toggleAddress()">
+        <option value="" selected disabled>-- Pilih Pengambilan --</option>
         <option value="Pickup (Ambil Sendiri)">Pickup (Ambil Sendiri)</option>
         <option value="Delivery (Area Perum GNC)">Delivery (Area Perum GNC)</option>
         <option value="Delivery (Luar Perum GNC)">Delivery (Luar Perum GNC)</option>
@@ -988,7 +989,7 @@
     const delivery = document.getElementById("delivery-type").value;
     const isToppingOnly = menuUtamaTotal === 0 && toppingTotal > 0;
 
-    if (!isToppingOnly) {
+    if (!isToppingOnly || !delivery) {
       el.style.display = "none";
       return;
     }
@@ -1516,6 +1517,12 @@
 
     const deliveryEl = document.getElementById("delivery-type");
     const delivery = deliveryEl.value;
+    if (!delivery) {
+      focusCardOrField(deliveryEl.closest(".form-group") || deliveryEl, deliveryEl);
+      alert("Pilih metode pengambilan terlebih dahulu.");
+      return null;
+    }
+
     const addressInput = document.getElementById("cust-address");
     const address = addressInput.value.trim();
     if (delivery.includes("Delivery") && !address) {
@@ -1726,7 +1733,7 @@
 
     document.querySelectorAll('input[name="level"]').forEach(r => { r.checked = false; });
     document.getElementById("cust-name").value = "";
-    document.getElementById("delivery-type").value = "Pickup (Ambil Sendiri)";
+    document.getElementById("delivery-type").value = "";
     document.getElementById("cust-address").value = "";
     document.getElementById("cust-note").value = "";
     document.getElementById("payment-method").value = "";
