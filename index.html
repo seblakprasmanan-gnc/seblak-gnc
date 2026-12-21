@@ -359,7 +359,7 @@
       class="card-header card-header--interactive"
       role="button"
       tabindex="0"
-      aria-expanded="false"
+      aria-expanded="true"
       aria-controls="topping-body"
       onclick="toggleCategoryCard('topping')"
       onkeydown="handleCategoryHeaderKeydown(event, 'topping')"
@@ -369,12 +369,12 @@
         <span class="category-count-badge" id="topping-count-badge" style="display:none;"></span>
         <button
           type="button"
-          class="btn-toggle-card"
+          class="btn-toggle-card is-open"
           id="btn-toggle-topping"
-          aria-expanded="false"
+          aria-expanded="true"
           aria-controls="topping-body"
-          aria-label="Buka Topping Prasmanan"
-          title="Buka Topping Prasmanan"
+          aria-label="Tutup Topping Prasmanan"
+          title="Tutup Topping Prasmanan"
           onclick="event.stopPropagation(); toggleCategoryCard('topping')"
         >
           <svg class="toggle-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -383,7 +383,7 @@
         </button>
       </div>
     </div>
-    <div class="card-body collapsed" id="topping-body">
+    <div class="card-body" id="topping-body">
       <div id="topping-list"><div class="loading-text">Memuat topping...</div></div>
       <div class="min-order-info" id="topping-min-info"></div>
     </div>
@@ -583,7 +583,7 @@
 
   const categoryCollapsed = {
     paket: false,
-    topping: true,
+    topping: false,
     minuman: false
   };
 
@@ -759,8 +759,10 @@
       await fetch(scriptUrl, {
         method: "POST",
         mode: "no-cors",
+        keepalive: true,
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({
+          sheet: "Pesanan_Masuk",
           orderCode: order.orderCode,
           name: order.name,
           delivery: order.delivery,
@@ -1753,7 +1755,7 @@
     itemNotes = {};
     pendingOrder = null;
     categoryCollapsed.paket = false;
-    categoryCollapsed.topping = true;
+    categoryCollapsed.topping = false;
     categoryCollapsed.minuman = false;
 
     document.querySelectorAll('input[name="level"]').forEach(r => { r.checked = false; });
