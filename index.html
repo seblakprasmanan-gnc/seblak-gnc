@@ -257,16 +257,16 @@
   </div>
 
   <div class="card">
-    <div class="card-header card-header--interactive" role="button" tabindex="0" aria-expanded="false" aria-controls="topping-body" onclick="toggleCategoryCard('topping')" onkeydown="handleCategoryHeaderKeydown(event, 'topping')">
+    <div class="card-header card-header--interactive" role="button" tabindex="0" aria-expanded="true" aria-controls="topping-body" onclick="toggleCategoryCard('topping')" onkeydown="handleCategoryHeaderKeydown(event, 'topping')">
       <h2 class="card-title">Topping Prasmanan</h2>
       <div class="category-header-actions">
         <span class="category-count-badge" id="topping-count-badge" style="display:none;"></span>
-        <button type="button" class="btn-toggle-card" id="btn-toggle-topping" aria-expanded="false" aria-controls="topping-body" aria-label="Buka Topping Prasmanan" onclick="event.stopPropagation(); toggleCategoryCard('topping')">
+        <button type="button" class="btn-toggle-card is-open" id="btn-toggle-topping" aria-expanded="true" aria-controls="topping-body" aria-label="Tutup Topping Prasmanan" onclick="event.stopPropagation(); toggleCategoryCard('topping')">
           <svg class="toggle-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
         </button>
       </div>
     </div>
-    <div class="card-body collapsed" id="topping-body">
+    <div class="card-body" id="topping-body">
       <div id="topping-list"><div class="loading-text">Memuat topping...</div></div>
       <div class="min-order-info" id="topping-min-info"></div>
     </div>
@@ -413,7 +413,7 @@
   const RECEIPT_SCALE = 3;
 
   let items = [], cart = {}, itemNotes = {}, pendingOrder = null;
-  const categoryCollapsed = { paket: false, topping: true, minuman: false };
+  const categoryCollapsed = { paket: false, topping: false, minuman: false };
   const CATEGORY_META = {
     paket: { label: "Paket / Menu Utama", match: cat => cat.includes("paket") },
     topping: { label: "Topping Prasmanan", match: cat => cat.includes("topping") },
@@ -759,6 +759,9 @@
 
   function resetOrderForNextCustomer() {
     cart = {}; itemNotes = {}; pendingOrder = null;
+    categoryCollapsed.paket = false;
+    categoryCollapsed.topping = false;
+    categoryCollapsed.minuman = false;
     document.querySelectorAll('input[name="level"]').forEach(r => { r.checked = false; });
     ["cust-name","delivery-type","cust-address","cust-note","payment-method"].forEach(id => { document.getElementById(id).value = ""; });
     toggleAddress(); togglePayment(); renderAll();
