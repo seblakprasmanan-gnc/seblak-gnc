@@ -39,10 +39,7 @@
       background: var(--card); border-radius: 14px; padding: 16px; margin-bottom: 14px;
       border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.04);
     }
-    .card.disabled-card {
-      opacity: 0.55;
-      pointer-events: none;
-    }
+    .card.disabled-card { opacity: 0.55; pointer-events: none; }
     .card.field-error-flash,
     .form-group.field-error-flash input,
     .form-group.field-error-flash textarea,
@@ -56,21 +53,13 @@
       margin-bottom: 12px;
     }
     .card-header--interactive {
-      cursor: pointer;
-      user-select: none;
-      -webkit-tap-highlight-color: transparent;
-      border-radius: 10px;
-      padding: 2px 4px;
-      margin: -2px -4px 10px;
+      cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+      border-radius: 10px; padding: 2px 4px; margin: -2px -4px 10px;
     }
-    .card-header--interactive:hover {
-      background: #fafafa;
-    }
+    .card-header--interactive:hover { background: #fafafa; }
     .card-header .card-title { margin: 0; }
     .card-title { margin: 0 0 12px; font-size: 1rem; font-weight: 700; color: var(--primary-dark); }
-    .category-header-actions {
-      display: inline-flex; align-items: center; gap: 6px;
-    }
+    .category-header-actions { display: inline-flex; align-items: center; gap: 6px; }
     .category-count-badge {
       padding: 3px 8px; border-radius: 999px;
       background: #fee2e2; color: var(--primary-dark);
@@ -79,22 +68,14 @@
     .btn-toggle-card {
       display: inline-flex; align-items: center; justify-content: center;
       width: 32px; height: 32px; padding: 0; border-radius: 999px;
-      border: 1px solid var(--primary); background: #fff5f5;
-      color: var(--primary-dark);
+      border: 1px solid var(--primary); background: #fff5f5; color: var(--primary-dark);
       cursor: pointer; flex-shrink: 0;
       transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease;
     }
     .btn-toggle-card:active { transform: scale(0.94); }
-    .btn-toggle-card.is-open {
-      background: var(--primary); color: #fff;
-    }
-    .toggle-chevron {
-      width: 16px; height: 16px; flex-shrink: 0;
-      transition: transform 0.22s ease;
-    }
-    .btn-toggle-card.is-open .toggle-chevron {
-      transform: rotate(180deg);
-    }
+    .btn-toggle-card.is-open { background: var(--primary); color: #fff; }
+    .toggle-chevron { width: 16px; height: 16px; flex-shrink: 0; transition: transform 0.22s ease; }
+    .btn-toggle-card.is-open .toggle-chevron { transform: rotate(180deg); }
     .card-body.collapsed { display: none; }
 
     .item-row {
@@ -118,11 +99,7 @@
       background: #fafafa; color: var(--text);
     }
     .item-note-input:focus { outline: none; border-color: var(--primary); background: #fff; }
-    .item-note-input::placeholder,
-    #cust-note::placeholder {
-      font-style: italic;
-      color: var(--muted);
-    }
+    .item-note-input::placeholder, #cust-note::placeholder { font-style: italic; color: var(--muted); }
     .badge-sold {
       background: var(--danger-bg); color: var(--danger-text);
       font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 999px;
@@ -142,15 +119,9 @@
       display: block; text-align: center; padding: 10px 6px; border: 1px solid var(--border);
       border-radius: 10px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
     }
-    .level-grid input:checked + label {
-      background: var(--primary); color: #fff; border-color: var(--primary);
-    }
-    .level-grid input:disabled + label {
-      cursor: not-allowed;
-    }
-    .level-hint {
-      font-size: 0.76rem; color: var(--muted); margin-top: 8px;
-    }
+    .level-grid input:checked + label { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .level-grid input:disabled + label { cursor: not-allowed; }
+    .level-hint { font-size: 0.76rem; color: var(--muted); margin-top: 8px; }
 
     .form-group { margin-bottom: 12px; }
     .form-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; }
@@ -163,27 +134,17 @@
       font-size: 0.8rem; font-weight: 600; line-height: 1.4;
     }
 
-    .qris-box {
-      display: none; text-align: center; background: #fff5f5;
-      border: 1px dashed var(--primary); border-radius: 12px; padding: 14px; margin-top: 10px;
-    }
+    .qris-box, .bank-box { display: none; border-radius: 12px; padding: 14px; margin-top: 10px; }
+    .qris-box { text-align: center; background: #fff5f5; border: 1px dashed var(--primary); }
     .qris-box img { max-width: 210px; border-radius: 10px; margin: 8px 0; }
     .btn-download-qris {
       display: inline-block; margin-top: 6px; padding: 8px 14px; border-radius: 10px;
       background: var(--primary-dark); color: #fff; text-decoration: none;
       font-size: 0.85rem; font-weight: 700; border: none; cursor: pointer;
     }
-
-    .bank-box {
-      display: none; background: #f8fafc;
-      border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px; margin-top: 10px;
-    }
-    .bank-header {
-      display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
-    }
-    .bank-logo {
-      height: 28px; width: auto; flex-shrink: 0; display: block;
-    }
+    .bank-box { background: #f8fafc; border: 1px solid #cbd5e1; }
+    .bank-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .bank-logo { height: 28px; width: auto; flex-shrink: 0; display: block; }
     .bank-title { font-weight: 800; font-size: 0.95rem; color: #0f296a; }
     .bank-rek-row {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -199,23 +160,15 @@
       background: #eff6ff; color: #0f296a; font-size: 0.8rem; font-weight: 700; cursor: pointer;
       white-space: nowrap;
     }
-    .copy-toast {
-      margin-top: 8px; font-size: 0.78rem; font-weight: 600; color: #0f296a;
-      min-height: 18px;
-    }
-
-    .modal-attach-note {
-      font-size: 0.78rem; color: var(--muted); margin-bottom: 12px; line-height: 1.45;
-    }
+    .copy-toast { margin-top: 8px; font-size: 0.78rem; font-weight: 600; color: #0f296a; min-height: 18px; }
+    .modal-attach-note { font-size: 0.78rem; color: var(--muted); margin-bottom: 12px; line-height: 1.45; }
 
     .sticky-bar {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
       background: #fff; border-top: 1px solid var(--border); padding: 12px 16px;
       box-shadow: 0 -4px 14px rgba(0,0,0,0.08);
     }
-    .sticky-inner {
-      max-width: 680px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    }
+    .sticky-inner { max-width: 680px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .total-label { font-size: 0.78rem; color: var(--muted); }
     .total-val { font-size: 1.15rem; font-weight: 800; color: var(--primary-dark); }
     .btn-preview {
@@ -230,12 +183,10 @@
     }
     .csv-link { display: inline-block; margin-top: 6px; font-size: 0.8rem; color: var(--primary-dark); font-weight: 600; }
 
-    /* Modal Rincian Pesanan */
     .modal-backdrop {
       display: none; position: fixed; inset: 0; z-index: 50;
       background: rgba(0,0,0,0.55); padding: 16px; overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      align-items: flex-start; justify-content: center;
+      -webkit-overflow-scrolling: touch; align-items: flex-start; justify-content: center;
     }
     .modal-backdrop.open { display: flex; }
     .modal-card {
@@ -264,21 +215,11 @@
       color: var(--primary-dark); margin-bottom: 12px;
     }
     .modal-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    .btn-edit {
-      flex: 1; min-width: 95px; padding: 11px; border-radius: 10px; border: 1px solid var(--border);
-      background: #fff; color: var(--text); font-weight: 700; cursor: pointer;
-    }
-    .btn-png {
-      flex: 1; min-width: 115px; padding: 11px; border-radius: 10px; border: 1px solid var(--primary-dark);
-      background: #fff5f5; color: var(--primary-dark); font-weight: 700; cursor: pointer;
-    }
-    .btn-confirm-wa {
-      flex: 1.5; min-width: 140px; padding: 11px; border-radius: 10px; border: none;
-      background: #16a34a; color: #fff; font-weight: 700; cursor: pointer;
-    }
+    .btn-edit { flex: 1; min-width: 95px; padding: 11px; border-radius: 10px; border: 1px solid var(--border); background: #fff; color: var(--text); font-weight: 700; cursor: pointer; }
+    .btn-png { flex: 1; min-width: 115px; padding: 11px; border-radius: 10px; border: 1px solid var(--primary-dark); background: #fff5f5; color: var(--primary-dark); font-weight: 700; cursor: pointer; }
+    .btn-confirm-wa { flex: 1.5; min-width: 140px; padding: 11px; border-radius: 10px; border: none; background: #16a34a; color: #fff; font-weight: 700; cursor: pointer; }
     .btn-confirm-wa:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    /* Modal Ucapan Terima Kasih */
     .thankyou-card { text-align: center; }
     .thankyou-icon {
       width: 52px; height: 52px; margin: 0 auto 10px; border-radius: 999px;
@@ -294,9 +235,7 @@
       background: #f9fafb; border: 1px solid var(--border); border-radius: 12px;
       padding: 12px; margin: 12px 0 14px; font-size: 0.86rem; line-height: 1.6; text-align: left;
     }
-    .thankyou-actions {
-      display: flex; flex-direction: column; gap: 8px;
-    }
+    .thankyou-actions { display: flex; flex-direction: column; gap: 8px; }
     .btn-wa-fallback {
       display: none; width: 100%; padding: 11px 16px; border-radius: 12px;
       border: 1px solid #16a34a; background: #f0fdf4; color: #15803d;
@@ -321,31 +260,12 @@
 
 <div class="container">
   <div class="card">
-    <div
-      class="card-header card-header--interactive"
-      role="button"
-      tabindex="0"
-      aria-expanded="true"
-      aria-controls="paket-body"
-      onclick="toggleCategoryCard('paket')"
-      onkeydown="handleCategoryHeaderKeydown(event, 'paket')"
-    >
+    <div class="card-header card-header--interactive" role="button" tabindex="0" aria-expanded="true" aria-controls="paket-body" onclick="toggleCategoryCard('paket')" onkeydown="handleCategoryHeaderKeydown(event, 'paket')">
       <h2 class="card-title">Paket / Menu Utama</h2>
       <div class="category-header-actions">
         <span class="category-count-badge" id="paket-count-badge" style="display:none;"></span>
-        <button
-          type="button"
-          class="btn-toggle-card is-open"
-          id="btn-toggle-paket"
-          aria-expanded="true"
-          aria-controls="paket-body"
-          aria-label="Tutup Paket / Menu Utama"
-          title="Tutup Paket / Menu Utama"
-          onclick="event.stopPropagation(); toggleCategoryCard('paket')"
-        >
-          <svg class="toggle-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
+        <button type="button" class="btn-toggle-card is-open" id="btn-toggle-paket" aria-expanded="true" aria-controls="paket-body" aria-label="Tutup Paket / Menu Utama" title="Tutup Paket / Menu Utama" onclick="event.stopPropagation(); toggleCategoryCard('paket')">
+          <svg class="toggle-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
         </button>
       </div>
     </div>
@@ -355,31 +275,12 @@
   </div>
 
   <div class="card">
-    <div
-      class="card-header card-header--interactive"
-      role="button"
-      tabindex="0"
-      aria-expanded="true"
-      aria-controls="topping-body"
-      onclick="toggleCategoryCard('topping')"
-      onkeydown="handleCategoryHeaderKeydown(event, 'topping')"
-    >
+    <div class="card-header card-header--interactive" role="button" tabindex="0" aria-expanded="true" aria-controls="topping-body" onclick="toggleCategoryCard('topping')" onkeydown="handleCategoryHeaderKeydown(event, 'topping')">
       <h2 class="card-title">Topping Prasmanan</h2>
       <div class="category-header-actions">
         <span class="category-count-badge" id="topping-count-badge" style="display:none;"></span>
-        <button
-          type="button"
-          class="btn-toggle-card is-open"
-          id="btn-toggle-topping"
-          aria-expanded="true"
-          aria-controls="topping-body"
-          aria-label="Tutup Topping Prasmanan"
-          title="Tutup Topping Prasmanan"
-          onclick="event.stopPropagation(); toggleCategoryCard('topping')"
-        >
-          <svg class="toggle-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
+        <button type="button" class="btn-toggle-card is-open" id="btn-toggle-topping" aria-expanded="true" aria-controls="topping-body" aria-label="Tutup Topping Prasmanan" title="Tutup Topping Prasmanan" onclick="event.stopPropagation(); toggleCategoryCard('topping')">
+          <svg class="toggle-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
         </button>
       </div>
     </div>
@@ -401,31 +302,12 @@
   </div>
 
   <div class="card">
-    <div
-      class="card-header card-header--interactive"
-      role="button"
-      tabindex="0"
-      aria-expanded="true"
-      aria-controls="minuman-body"
-      onclick="toggleCategoryCard('minuman')"
-      onkeydown="handleCategoryHeaderKeydown(event, 'minuman')"
-    >
+    <div class="card-header card-header--interactive" role="button" tabindex="0" aria-expanded="true" aria-controls="minuman-body" onclick="toggleCategoryCard('minuman')" onkeydown="handleCategoryHeaderKeydown(event, 'minuman')">
       <h2 class="card-title">Minuman Segar</h2>
       <div class="category-header-actions">
         <span class="category-count-badge" id="minuman-count-badge" style="display:none;"></span>
-        <button
-          type="button"
-          class="btn-toggle-card is-open"
-          id="btn-toggle-minuman"
-          aria-expanded="true"
-          aria-controls="minuman-body"
-          aria-label="Tutup Minuman Segar"
-          title="Tutup Minuman Segar"
-          onclick="event.stopPropagation(); toggleCategoryCard('minuman')"
-        >
-          <svg class="toggle-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
+        <button type="button" class="btn-toggle-card is-open" id="btn-toggle-minuman" aria-expanded="true" aria-controls="minuman-body" aria-label="Tutup Minuman Segar" title="Tutup Minuman Segar" onclick="event.stopPropagation(); toggleCategoryCard('minuman')">
+          <svg class="toggle-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
         </button>
       </div>
     </div>
@@ -448,9 +330,7 @@
         <option value="Delivery (Area Perum GNC)">Delivery (Area Perum GNC)</option>
         <option value="Delivery (Luar Perum GNC)">Delivery (Luar Perum GNC)</option>
       </select>
-      <div class="min-order-info" id="min-order-info">
-        Minimal belanja Rp 18.000 untuk delivery di luar Perum Green Nongsa City (GNC).
-      </div>
+      <div class="min-order-info" id="min-order-info">Minimal belanja Rp 18.000 untuk delivery di luar Perum Green Nongsa City (GNC).</div>
     </div>
     <div class="form-group" id="address-wrap" style="display:none;">
       <label>Alamat Pengiriman *</label>
@@ -476,9 +356,7 @@
     <div class="qris-box" id="qris-box">
       <strong>Scan QRIS Seblak Prasmanan GNC</strong><br>
       <img id="qris-img" src="qris.jpg" alt="QRIS" onerror="this.style.display='none'" />
-      <div>
-        <button type="button" class="btn-download-qris" onclick="downloadQRIS()">Download QRIS</button>
-      </div>
+      <div><button type="button" class="btn-download-qris" onclick="downloadQRIS()">Download QRIS</button></div>
       <div style="font-size:0.8rem;color:#6b7280;margin-top:6px;">Pembayaran bisa dilakukan setelah kirim pesanan ke WhatsApp. Jika sudah bayar, kirim bukti bayar via WhatsApp.</div>
     </div>
 
@@ -509,10 +387,7 @@
 
 <div class="sticky-bar">
   <div class="sticky-inner">
-    <div>
-      <div class="total-label">Total Tagihan</div>
-      <div class="total-val" id="total-price">Rp 0</div>
-    </div>
+    <div><div class="total-label">Total Tagihan</div><div class="total-val" id="total-price">Rp 0</div></div>
     <button class="btn-preview" id="btn-preview" onclick="openPreview()">Preview Pesanan</button>
   </div>
 </div>
@@ -522,13 +397,8 @@
     <h3 class="modal-title" id="preview-title">Rincian Pesanan</h3>
     <div class="preview-meta" id="preview-meta"></div>
     <div class="preview-list" id="preview-list"></div>
-    <div class="preview-total">
-      <span>Total Tagihan</span>
-      <span id="preview-total">Rp 0</span>
-    </div>
-    <div class="modal-attach-note" id="modal-attach-note">
-      Saat kirim ke WhatsApp, kartu struk PNG akan terunduh otomatis. Pembayaran bisa dilakukan setelah pesanan terkirim; jika sudah transfer, kirim bukti transfer via WhatsApp.
-    </div>
+    <div class="preview-total"><span>Total Tagihan</span><span id="preview-total">Rp 0</span></div>
+    <div class="modal-attach-note" id="modal-attach-note">Saat kirim ke WhatsApp, kartu struk PNG akan terunduh otomatis. Pembayaran bisa dilakukan setelah pesanan terkirim; jika sudah transfer, kirim bukti transfer via WhatsApp.</div>
     <div class="modal-actions">
       <button type="button" class="btn-edit" onclick="closePreview()">Kembali Edit</button>
       <button type="button" class="btn-png" onclick="downloadReceiptPNG()">Download Struk</button>
@@ -542,9 +412,7 @@
     <div class="thankyou-icon" aria-hidden="true">✓</div>
     <h3 class="modal-title" id="thankyou-title" style="text-align:center;">Terima Kasih Sudah Memesan!</h3>
     <div class="thankyou-status" id="thankyou-status">Pesanan Anda sedang disiapkan setelah konfirmasi di WhatsApp.</div>
-    <p class="modal-attach-note" id="thankyou-desc" style="text-align:center;margin-bottom:0;">
-      WhatsApp sudah dibuka dan kartu struk PNG telah terunduh.
-    </p>
+    <p class="modal-attach-note" id="thankyou-desc" style="text-align:center;margin-bottom:0;">WhatsApp sudah dibuka dan kartu struk PNG telah terunduh.</p>
     <div class="thankyou-summary" id="thankyou-summary"></div>
     <div class="thankyou-actions">
       <a class="btn-wa-fallback" id="thankyou-wa-fallback" href="#" target="_blank" rel="noopener">Buka WhatsApp Lagi</a>
@@ -554,14 +422,11 @@
 </div>
 
 <script>
-  // ========================================================
-  // PENGATURAN TOKO
-  // ========================================================
   const NOMOR_WA_TOKO = "6281378979334";
-  // Terhubung ke Web App Google Apps Script
   const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzDkKl_Q26ulM2S0Rx1mflMejPCIUqF9Knvf29N-LNtLRSJLO0YPq_gHfHp40ud2uh8/exec";
   const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTdbCQjiV7kz5aa6lGGbtDVGOzgjvEQtYaD9f78MsGhZyFFEYfsnnEQYhxtfLVA7RzQzc-L8TTk7Bp_/pub?gid=0&single=true&output=csv";
   const SHEET_TAB_NAME = "Menu_Stok";
+  const ORDER_SHEET_NAME = "Pesanan_Masuk";
   const QRIS_FILE_URL = "qris.jpg";
   const BANK_NAME = "Bank Mandiri";
   const BANK_REKENING = "1110025434040";
@@ -571,70 +436,35 @@
   const MIN_TOPPING_AREA_GNC = 15000;
   const MIN_TOPPING_LUAR_GNC = 18000;
   const AUTO_DOWNLOAD_PNG_ON_WA = true;
-  // Lebar kartu 57mm (384px dasar), di-render 3x (1152px) agar tajam di HP & WhatsApp
   const RECEIPT_CARD_BASE_PX = 384;
   const RECEIPT_SCALE = 3;
-  // ========================================================
 
-  let items = [];
-  let cart = {};
-  let itemNotes = {};
-  let pendingOrder = null;
-
-  const categoryCollapsed = {
-    paket: false,
-    topping: false,
-    minuman: false
-  };
-
+  let items = [], cart = {}, itemNotes = {}, pendingOrder = null;
+  const categoryCollapsed = { paket: false, topping: false, minuman: false };
   const CATEGORY_META = {
     paket: { label: "Paket / Menu Utama", match: cat => cat.includes("paket") },
     topping: { label: "Topping Prasmanan", match: cat => cat.includes("topping") },
     minuman: { label: "Minuman Segar", match: cat => cat.includes("minuman") }
   };
 
-  function rupiah(n) {
-    return "Rp " + Number(n || 0).toLocaleString("id-ID");
-  }
-
-  function escapeHtml(s) {
-    return String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
-  }
-
-  function normalizeName(s) {
-    return String(s || "").trim().toLowerCase();
-  }
-
-  function slugifyPhotoName(name) {
-    return String(name || "")
-      .trim()
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "");
-  }
-
-  function detectDelimiter(text) {
-    const firstLine = (text.split(/\r?\n/)[0] || "");
-    const commas = (firstLine.match(/,/g) || []).length;
-    const semis = (firstLine.match(/;/g) || []).length;
-    return semis > commas ? ";" : ",";
-  }
+  const rupiah = n => "Rp " + Number(n || 0).toLocaleString("id-ID");
+  const escapeHtml = s => String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+  const normalizeName = s => String(s || "").trim().toLowerCase();
+  const slugifyPhotoName = name => String(name || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
   function parseCSV(text) {
-    const delim = detectDelimiter(text);
-    const rows = [];
-    let row = [], cell = "", inQuotes = false;
+    const firstLine = (text.split(/\r?\n/)[0] || "");
+    const delim = (firstLine.match(/;/g) || []).length > (firstLine.match(/,/g) || []).length ? ";" : ",";
+    const rows = []; let row = [], cell = "", inQuotes = false;
     for (let i = 0; i < text.length; i++) {
       const ch = text[i], next = text[i + 1];
       if (ch === '"' && inQuotes && next === '"') { cell += '"'; i++; }
-      else if (ch === '"') { inQuotes = !inQuotes; }
+      else if (ch === '"') inQuotes = !inQuotes;
       else if (ch === delim && !inQuotes) { row.push(cell); cell = ""; }
       else if ((ch === '\n' || ch === '\r') && !inQuotes) {
         if (ch === '\r' && next === '\n') i++;
         row.push(cell); rows.push(row); row = []; cell = "";
-      } else { cell += ch; }
+      } else cell += ch;
     }
     if (cell.length || row.length) { row.push(cell); rows.push(row); }
     return rows;
@@ -643,138 +473,93 @@
   function parseHarga(raw) {
     const cleaned = String(raw || "0").replace(/[^\d.,-]/g, "").trim();
     if (!cleaned) return 0;
-    const normalized = cleaned.replace(/\.(?=\d{3}(\D|$))/g, "").replace(/,(\d{1,2})$/, ".$1");
-    return Math.round(Number(normalized)) || 0;
+    return Math.round(Number(cleaned.replace(/\.(?=\d{3}(\D|$))/g, "").replace(/,(\d{1,2})$/, ".$1"))) || 0;
   }
 
   function isSoldOutStatus(rawStatus) {
     const s = String(rawStatus || "").trim().toLowerCase();
-    if (!s || s === "tersedia" || s === "ready" || s === "aktif" || s === "ada") return false;
-    return (
-      s === "habis" ||
-      s.startsWith("habis") ||
-      s.includes("tidak tersedia") ||
-      s.includes("kosong") ||
-      s.includes("sold out") ||
-      s.includes("nonaktif")
-    );
-  }
-
-  function buildCandidateUrls(rawUrl) {
-    const url = (rawUrl || "").trim();
-    if (!url || url.includes("LINK_CSV_GOOGLE_SHEETS_ANDA")) return [];
-    const nonce = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-    const sep = url.includes("?") ? "&" : "?";
-    return [...new Set([`${url}${sep}cachebust=${nonce}`, url])];
+    if (!s || ["tersedia","ready","aktif","ada"].includes(s)) return false;
+    return s.startsWith("habis") || s.includes("tidak tersedia") || s.includes("kosong") || s.includes("sold out") || s.includes("nonaktif");
   }
 
   function rowsToItems(rows) {
     const headerIdx = rows.findIndex(r => r.some(c => String(c || "").trim().toLowerCase() === "nama menu"));
     if (headerIdx === -1) throw new Error("Header 'Nama Menu' tidak ditemukan");
-
-    const header = rows[headerIdx].map(h => String(h || "").trim().toLowerCase());
-    const iId = header.indexOf("id");
-    const iKat = header.indexOf("kategori");
-    const iNama = header.indexOf("nama menu");
-    const iDesc = header.indexOf("deskripsi");
-    const iHarga = header.indexOf("harga");
-    const iStatus = header.indexOf("status stok");
-    const iFoto = header.indexOf("foto");
-
-    const seenIds = new Set();
-    const nextItems = [];
+    const h = rows[headerIdx].map(x => String(x || "").trim().toLowerCase());
+    const [iId, iKat, iNama, iDesc, iHarga, iStatus, iFoto] = [
+      h.indexOf("id"), h.indexOf("kategori"), h.indexOf("nama menu"),
+      h.indexOf("deskripsi"), h.indexOf("harga"), h.indexOf("status stok"), h.indexOf("foto")
+    ];
+    const seen = new Set(), next = [];
     for (let i = headerIdx + 1; i < rows.length; i++) {
-      const r = rows[i];
-      const name = String(r[iNama] || "").trim();
+      const r = rows[i], name = String(r[iNama] || "").trim();
       if (!name || name.toLowerCase() === "nama menu") continue;
-
       let id = String(r[iId] || "").trim();
-      if (!id || seenIds.has(id)) {
-        id = `${slugifyPhotoName(name) || "item"}-${i}`;
-      }
-      seenIds.add(id);
-
-      const soldOut = isSoldOutStatus(r[iStatus]);
-      const rawPhoto = iFoto >= 0 ? String(r[iFoto] || "").trim() : "";
+      if (!id || seen.has(id)) id = `${slugifyPhotoName(name) || "item"}-${i}`;
+      seen.add(id);
       const slug = slugifyPhotoName(name);
-      const photo = rawPhoto || (slug ? `img/${slug}.png` : "");
-
-      nextItems.push({
+      next.push({
         id,
         category: String(r[iKat] || "Topping").trim().toLowerCase(),
         name,
         desc: String(r[iDesc] || "").trim(),
         price: parseHarga(r[iHarga]),
-        soldOut,
-        photo
+        soldOut: isSoldOutStatus(r[iStatus]),
+        photo: (iFoto >= 0 ? String(r[iFoto] || "").trim() : "") || (slug ? `img/${slug}.png` : "")
       });
     }
-    if (!nextItems.length) throw new Error("Daftar menu kosong");
-    return nextItems;
+    if (!next.length) throw new Error("Daftar menu kosong");
+    return next;
   }
 
   async function fetchMenuRows() {
     const scriptUrl = (APPS_SCRIPT_URL || "").trim();
     if (scriptUrl) {
       const sep = scriptUrl.includes("?") ? "&" : "?";
-      const res = await fetch(`${scriptUrl}${sep}sheet=${encodeURIComponent(SHEET_TAB_NAME)}&t=${Date.now()}`, {
-        cache: "no-store",
-        mode: "cors"
-      });
+      const res = await fetch(`${scriptUrl}${sep}sheet=${encodeURIComponent(SHEET_TAB_NAME)}&t=${Date.now()}`, { cache: "no-store", mode: "cors" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       if (Array.isArray(data.rows)) return data.rows;
       if (Array.isArray(data.items)) {
-        return [
-          ["ID", "Kategori", "Nama Menu", "Deskripsi", "Harga", "Status Stok", "Foto"],
-          ...data.items.map(it => [it.id, it.category, it.name, it.desc, it.price, it.status, it.photo])
-        ];
-      }
-      throw new Error("Format JSON Apps Script tidak dikenali");
-    }
-
-    const urls = buildCandidateUrls(SHEET_CSV_URL);
-    if (!urls.length) throw new Error("SHEET_CSV_URL belum diisi");
-    let lastErr;
-    for (const u of urls) {
-      try {
-        const res = await fetch(u, { cache: "no-store", mode: "cors" });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const text = await res.text();
-        if (/<!doctype html|<html/i.test(text.slice(0, 300))) {
-          throw new Error("Respons berupa HTML (cek Publish to web tab Menu_Stok)");
-        }
-        return parseCSV(text);
-      } catch (err) {
-        lastErr = err;
+        return [["ID","Kategori","Nama Menu","Deskripsi","Harga","Status Stok","Foto"], ...data.items.map(it => [it.id,it.category,it.name,it.desc,it.price,it.status,it.photo])];
       }
     }
-    throw lastErr;
+    const url = (SHEET_CSV_URL || "").trim();
+    const sep = url.includes("?") ? "&" : "?";
+    const res = await fetch(`${url}${sep}cachebust=${Date.now()}`, { cache: "no-store", mode: "cors" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return parseCSV(await res.text());
   }
 
   async function logOrderToSheet(order) {
     const scriptUrl = (APPS_SCRIPT_URL || "").trim();
     if (!scriptUrl) return;
+    const payload = JSON.stringify({
+      sheet: ORDER_SHEET_NAME,
+      orderCode: order.orderCode,
+      name: order.name,
+      delivery: order.delivery,
+      address: order.address,
+      level: order.level,
+      selected: order.selected,
+      note: order.note,
+      payment: order.payment,
+      total: order.total,
+      receiptDataUrl: ""
+    });
+
     try {
-      await fetch(scriptUrl, {
+      const req = fetch(scriptUrl, {
         method: "POST",
         mode: "no-cors",
         keepalive: true,
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          sheet: "Pesanan_Masuk",
-          orderCode: order.orderCode,
-          name: order.name,
-          delivery: order.delivery,
-          address: order.address,
-          level: order.level,
-          selected: order.selected,
-          note: order.note,
-          payment: order.payment,
-          total: order.total,
-          receiptDataUrl: ""
-        })
+        body: payload
       });
+      await Promise.race([
+        req,
+        new Promise(resolve => setTimeout(resolve, 2500))
+      ]);
     } catch (err) {
       console.warn("Gagal mencatat pesanan ke Apps Script:", err);
     }
@@ -784,55 +569,29 @@
     const badge = document.getElementById("sync-status");
     if (!silent) badge.textContent = "Memuat...";
     try {
-      const rows = await fetchMenuRows();
-      const nextItems = rowsToItems(rows);
-
-      const nextCart = {};
-      const nextNotes = {};
-      const newlySoldOut = [];
-
+      const nextItems = rowsToItems(await fetchMenuRows());
+      const nextCart = {}, nextNotes = {}, newlySoldOut = [];
       for (const oldItem of items) {
-        const oldQty = cart[oldItem.id] || 0;
-        const oldNote = itemNotes[oldItem.id] || "";
-        const match = nextItems.find(
-          n => n.id === oldItem.id || normalizeName(n.name) === normalizeName(oldItem.name)
-        );
+        const oldQty = cart[oldItem.id] || 0, oldNote = itemNotes[oldItem.id] || "";
+        const match = nextItems.find(n => n.id === oldItem.id || normalizeName(n.name) === normalizeName(oldItem.name));
         if (match) {
           if (oldNote) nextNotes[match.id] = oldNote;
-          if (oldQty > 0) {
-            if (match.soldOut) {
-              newlySoldOut.push(oldItem.name);
-            } else {
-              nextCart[match.id] = oldQty;
-            }
-          }
-        } else if (oldQty > 0) {
-          newlySoldOut.push(oldItem.name);
-        }
+          if (oldQty > 0) (match.soldOut ? newlySoldOut : (nextCart[match.id] = oldQty));
+        } else if (oldQty > 0) newlySoldOut.push(oldItem.name);
       }
-
-      items = nextItems;
-      cart = nextCart;
-      itemNotes = nextNotes;
-
+      items = nextItems; cart = nextCart; itemNotes = nextNotes;
       const soldCount = items.filter(it => it.soldOut).length;
       const jam = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-      badge.textContent = soldCount > 0
-        ? `Cek Stok • ${soldCount} Habis`
-        : `Cek Stok (${jam})`;
+      badge.textContent = soldCount > 0 ? `Cek Stok • ${soldCount} Habis` : `Cek Stok (${jam})`;
       renderAll();
       return { ok: true, newlySoldOut };
     } catch (err) {
       badge.textContent = "Gagal Sinkron";
-      console.error(err);
       if (!silent) {
-        const msg = `Gagal memuat menu (${escapeHtml(err.message || "cek sumber data")}). Pastikan tab ${escapeHtml(SHEET_TAB_NAME)} sudah di-Publish sebagai CSV.`;
         document.getElementById("paket-list").innerHTML =
-          `<div class="loading-text">${msg}<br>` +
+          `<div class="loading-text">Gagal memuat menu (${escapeHtml(err.message)}).<br>` +
           `<a class="csv-link" href="${escapeHtml(SHEET_CSV_URL)}" target="_blank" rel="noopener">Tes Buka Link CSV</a><br>` +
           `<button class="retry-btn" onclick="loadFromSheet()">Coba Lagi</button></div>`;
-        document.getElementById("topping-list").innerHTML = "";
-        document.getElementById("minuman-list").innerHTML = "";
       }
       return { ok: false, newlySoldOut: [] };
     }
@@ -847,232 +606,64 @@
 
   function renderGroup(list, targetId, showNoteInput) {
     const el = document.getElementById(targetId);
-    if (!list.length) {
-      el.innerHTML = '<div class="loading-text">Belum ada item di kategori ini.</div>';
-      return;
-    }
+    if (!list.length) { el.innerHTML = '<div class="loading-text">Belum ada item di kategori ini.</div>'; return; }
     el.innerHTML = list.map(item => {
       const qty = item.soldOut ? 0 : (cart[item.id] || 0);
-      const photoHtml = item.photo
-        ? `<img class="item-thumb" src="${escapeHtml(item.photo)}" alt="${escapeHtml(item.name)}" loading="lazy" onerror="this.style.display='none'" />`
-        : "";
-      const noteValue = escapeHtml(itemNotes[item.id] || "");
-      const noteInputHtml = showNoteInput
-        ? `<input type="text" class="item-note-input" placeholder="Catatan..." value="${noteValue}" ${item.soldOut ? "disabled" : ""} oninput="updateItemNote('${escapeHtml(item.id)}', this.value)" />`
-        : "";
-      return `
-        <div class="item-row ${item.soldOut ? "sold-out" : ""}">
-          <div class="item-left">
-            ${photoHtml}
-            <div class="item-info">
-              <div class="item-name">
-                ${escapeHtml(item.name)}
-                ${item.soldOut ? '<span class="badge-sold">HABIS</span>' : ""}
-              </div>
-              ${item.desc ? `<div class="item-desc">${escapeHtml(item.desc)}</div>` : ""}
-              <div class="item-price">${rupiah(item.price)}</div>
-              ${noteInputHtml}
-            </div>
-          </div>
-          <div class="qty-box">
-            <button class="qty-btn" ${item.soldOut ? "disabled" : ""} onclick="changeQty('${escapeHtml(item.id)}', -1)">-</button>
-            <span class="qty-val">${qty}</span>
-            <button class="qty-btn" ${item.soldOut ? "disabled" : ""} onclick="changeQty('${escapeHtml(item.id)}', 1)">+</button>
-          </div>
-        </div>
-      `;
+      const photoHtml = item.photo ? `<img class="item-thumb" src="${escapeHtml(item.photo)}" alt="${escapeHtml(item.name)}" loading="lazy" onerror="this.style.display='none'" />` : "";
+      const noteHtml = showNoteInput ? `<input type="text" class="item-note-input" placeholder="Catatan..." value="${escapeHtml(itemNotes[item.id] || "")}" ${item.soldOut ? "disabled" : ""} oninput="itemNotes['${escapeHtml(item.id)}']=this.value" />` : "";
+      return `<div class="item-row ${item.soldOut ? "sold-out" : ""}"><div class="item-left">${photoHtml}<div class="item-info"><div class="item-name">${escapeHtml(item.name)} ${item.soldOut ? '<span class="badge-sold">HABIS</span>' : ""}</div>${item.desc ? `<div class="item-desc">${escapeHtml(item.desc)}</div>` : ""}<div class="item-price">${rupiah(item.price)}</div>${noteHtml}</div></div><div class="qty-box"><button class="qty-btn" ${item.soldOut ? "disabled" : ""} onclick="changeQty('${escapeHtml(item.id)}',-1)">-</button><span class="qty-val">${qty}</span><button class="qty-btn" ${item.soldOut ? "disabled" : ""} onclick="changeQty('${escapeHtml(item.id)}',1)">+</button></div></div>`;
     }).join("");
   }
 
-  function updateItemNote(id, value) {
-    itemNotes[id] = value;
-  }
-
-  function changeQty(id, delta) {
-    cart[id] = Math.max(0, (cart[id] || 0) + delta);
-    renderAll();
-  }
-
-  function getCategorySelectedQty(key) {
-    const meta = CATEGORY_META[key];
-    if (!meta) return 0;
-    let qty = 0;
-    for (const item of items) {
-      if (!item.soldOut && meta.match(item.category) && cart[item.id] > 0) {
-        qty += cart[item.id];
-      }
-    }
-    return qty;
-  }
-
-  function handleCategoryHeaderKeydown(event, key) {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      toggleCategoryCard(key);
-    }
-  }
-
-  function updateCategoryToggleUI(key) {
-    const meta = CATEGORY_META[key];
-    if (!meta) return;
-
-    const collapsed = Boolean(categoryCollapsed[key]);
-    const isOpen = !collapsed;
-    const btn = document.getElementById(`btn-toggle-${key}`);
-    const body = document.getElementById(`${key}-body`);
-    const badgeEl = document.getElementById(`${key}-count-badge`);
-    const header = body ? body.previousElementSibling : null;
-
-    if (body) body.classList.toggle("collapsed", collapsed);
-    if (btn) {
-      btn.classList.toggle("is-open", isOpen);
-      btn.setAttribute("aria-expanded", String(isOpen));
-      const actionLabel = `${collapsed ? "Buka" : "Tutup"} ${meta.label}`;
-      btn.setAttribute("aria-label", actionLabel);
-      btn.title = actionLabel;
-    }
-    if (header && header.classList.contains("card-header--interactive")) {
-      header.setAttribute("aria-expanded", String(isOpen));
-    }
-
-    const qty = getCategorySelectedQty(key);
-    if (badgeEl) {
-      if (qty > 0) {
-        badgeEl.textContent = `${qty} item`;
-        badgeEl.style.display = "inline-block";
-      } else {
-        badgeEl.textContent = "";
-        badgeEl.style.display = "none";
-      }
-    }
-  }
+  function changeQty(id, delta) { cart[id] = Math.max(0, (cart[id] || 0) + delta); renderAll(); }
+  function handleCategoryHeaderKeydown(e, key) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleCategoryCard(key); } }
+  function toggleCategoryCard(key) { categoryCollapsed[key] = !categoryCollapsed[key]; updateAllCategoryToggles(); }
 
   function updateAllCategoryToggles() {
-    Object.keys(CATEGORY_META).forEach(updateCategoryToggleUI);
-  }
-
-  function toggleCategoryCard(key) {
-    if (!(key in categoryCollapsed)) return;
-    categoryCollapsed[key] = !categoryCollapsed[key];
-    updateCategoryToggleUI(key);
-  }
-
-  function expandToppingCard(scrollIntoView = false) {
-    if (categoryCollapsed.topping) {
-      categoryCollapsed.topping = false;
-      updateCategoryToggleUI("topping");
-    }
-    if (scrollIntoView) {
-      const target = document.getElementById("topping-min-info") || document.getElementById("topping-body");
-      if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-  }
-
-  function focusCardOrField(targetEl, focusInputEl = null) {
-    if (!targetEl) return;
-    const card = targetEl.classList?.contains("card")
-      ? targetEl
-      : targetEl.closest(".card") || targetEl;
-
-    targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
-
-    card.classList.remove("field-error-flash");
-    void card.offsetWidth;
-    card.classList.add("field-error-flash");
-    setTimeout(() => card.classList.remove("field-error-flash"), 1600);
-
-    if (focusInputEl && typeof focusInputEl.focus === "function") {
-      setTimeout(() => focusInputEl.focus({ preventScroll: true }), 260);
-    }
-  }
-
-  function getCategoryTotal(predicate) {
-    let total = 0;
-    for (const item of items) {
-      if (!item.soldOut && predicate(item) && cart[item.id]) {
-        total += item.price * cart[item.id];
+    Object.keys(CATEGORY_META).forEach(key => {
+      const meta = CATEGORY_META[key], collapsed = Boolean(categoryCollapsed[key]), isOpen = !collapsed;
+      const btn = document.getElementById(`btn-toggle-${key}`), body = document.getElementById(`${key}-body`), badge = document.getElementById(`${key}-count-badge`);
+      if (body) body.classList.toggle("collapsed", collapsed);
+      if (btn) {
+        btn.classList.toggle("is-open", isOpen);
+        btn.setAttribute("aria-expanded", String(isOpen));
+        const label = `${collapsed ? "Buka" : "Tutup"} ${meta.label}`;
+        btn.setAttribute("aria-label", label);
+        btn.title = label;
       }
-    }
-    return total;
+      let qty = 0;
+      for (const it of items) if (!it.soldOut && meta.match(it.category) && cart[it.id] > 0) qty += cart[it.id];
+      if (badge) { badge.textContent = qty > 0 ? `${qty} item` : ""; badge.style.display = qty > 0 ? "inline-block" : "none"; }
+    });
   }
 
-  function getMenuUtamaTotal() {
-    return getCategoryTotal(item => item.category.includes("paket"));
-  }
-
-  function getToppingTotal() {
-    return getCategoryTotal(item => item.category.includes("topping"));
-  }
-
-  function getToppingOnlyMin(delivery) {
-    return String(delivery || "").includes("Luar Perum GNC")
-      ? MIN_TOPPING_LUAR_GNC
-      : MIN_TOPPING_AREA_GNC;
-  }
-
-  function updateToppingMinInfo(menuUtamaTotal, toppingTotal) {
-    const el = document.getElementById("topping-min-info");
-    if (!el) return;
-
-    const delivery = document.getElementById("delivery-type").value;
-    const isToppingOnly = menuUtamaTotal === 0 && toppingTotal > 0;
-
-    if (!isToppingOnly || !delivery) {
-      el.style.display = "none";
-      return;
-    }
-
-    const minReq = getToppingOnlyMin(delivery);
-    const areaLabel = delivery.includes("Luar Perum GNC") ? "luar Perum GNC" : "area GNC";
-    el.style.display = "block";
-    el.textContent = toppingTotal < minReq
-      ? `Subtotal topping (di luar minuman) untuk ${areaLabel} minimal ${rupiah(minReq)} (kurang ${rupiah(minReq - toppingTotal)}).`
-      : `Syarat minimal topping di luar minuman untuk ${areaLabel} (${rupiah(minReq)}) terpenuhi.`;
-  }
-
-  function getLevelFee(levelVal, foodTotal) {
-    if (foodTotal <= 0 || !levelVal) return 0;
-    return String(levelVal).includes("Level 3") ? LEVEL3_FEE : 0;
-  }
+  const getCategoryTotal = pred => items.reduce((sum, it) => (!it.soldOut && pred(it) && cart[it.id]) ? sum + it.price * cart[it.id] : sum, 0);
+  const getToppingOnlyMin = d => String(d || "").includes("Luar Perum GNC") ? MIN_TOPPING_LUAR_GNC : MIN_TOPPING_AREA_GNC;
 
   function calcTotal() {
-    let itemsTotal = 0;
-    for (const item of items) {
-      if (!item.soldOut && cart[item.id]) itemsTotal += item.price * cart[item.id];
-    }
-    const menuUtamaTotal = getMenuUtamaTotal();
-    const toppingTotal = getToppingTotal();
+    const itemsTotal = getCategoryTotal(() => true);
+    const menuUtamaTotal = getCategoryTotal(it => it.category.includes("paket"));
+    const toppingTotal = getCategoryTotal(it => it.category.includes("topping"));
     const foodTotal = menuUtamaTotal + toppingTotal;
     const levelEnabled = foodTotal > 0;
-
-    const levelCard = document.getElementById("level-card");
-    const levelRadios = document.querySelectorAll('input[name="level"]');
-    levelRadios.forEach(radio => {
-      radio.disabled = !levelEnabled;
-    });
-    if (levelCard) {
-      levelCard.classList.toggle("disabled-card", !levelEnabled);
-    }
-
+    document.querySelectorAll('input[name="level"]').forEach(r => { r.disabled = !levelEnabled; });
+    document.getElementById("level-card")?.classList.toggle("disabled-card", !levelEnabled);
     const levelEl = document.querySelector('input[name="level"]:checked');
     const levelVal = levelEnabled && levelEl ? levelEl.value : "";
-    const levelFee = getLevelFee(levelVal, foodTotal);
+    const levelFee = (foodTotal > 0 && String(levelVal).includes("Level 3")) ? LEVEL3_FEE : 0;
     const total = itemsTotal + levelFee;
 
-    const hintEl = document.getElementById("level-hint");
-    if (hintEl) {
-      if (!levelEnabled) {
-        hintEl.textContent = "Pilih Menu Utama atau Topping Prasmanan untuk menerapkan Level Pedas.";
-      } else if (levelFee > 0) {
-        hintEl.textContent = `${levelVal} aktif (+${rupiah(levelFee)}).`;
-      } else if (levelVal) {
-        hintEl.textContent = `${levelVal} aktif.`;
-      } else {
-        hintEl.textContent = "Wajib dipilih untuk Menu Utama atau Topping Prasmanan.";
-      }
+    const delivery = document.getElementById("delivery-type").value;
+    const minEl = document.getElementById("topping-min-info");
+    if (minEl) {
+      if (menuUtamaTotal === 0 && toppingTotal > 0 && delivery) {
+        const minReq = getToppingOnlyMin(delivery);
+        minEl.style.display = "block";
+        minEl.textContent = toppingTotal < minReq
+          ? `Subtotal topping minimal ${rupiah(minReq)} (kurang ${rupiah(minReq - toppingTotal)}).`
+          : `Syarat minimal topping (${rupiah(minReq)}) terpenuhi.`;
+      } else minEl.style.display = "none";
     }
-
-    updateToppingMinInfo(menuUtamaTotal, toppingTotal);
     updateAllCategoryToggles();
     document.getElementById("total-price").textContent = rupiah(total);
     return { itemsTotal, menuUtamaTotal, toppingTotal, foodTotal, levelFee, total };
@@ -1086,395 +677,70 @@
   }
 
   function togglePayment() {
-    const payment = document.getElementById("payment-method").value;
-    document.getElementById("qris-box").style.display = payment === "QRIS" ? "block" : "none";
-    document.getElementById("bank-box").style.display = payment === "Transfer Bank" ? "block" : "none";
-    refreshModalAttachNote(payment);
+    const p = document.getElementById("payment-method").value;
+    document.getElementById("qris-box").style.display = p === "QRIS" ? "block" : "none";
+    document.getElementById("bank-box").style.display = p === "Transfer Bank" ? "block" : "none";
   }
 
-  function refreshModalAttachNote(payment) {
-    const attachNote = document.getElementById("modal-attach-note");
-    if (!attachNote) return;
-    if (payment === "Transfer Bank") {
-      attachNote.textContent = `Saat kirim ke WhatsApp, kartu struk PNG akan terunduh otomatis. Transfer ke ${BANK_NAME} (${BANK_REKENING} a.n. ${BANK_HOLDER}) bisa dilakukan setelah pesanan terkirim; jika sudah transfer, kirim bukti transfer via WhatsApp.`;
-    } else if (payment === "QRIS") {
-      attachNote.textContent = "Saat kirim ke WhatsApp, kartu struk PNG akan terunduh otomatis. Pembayaran QRIS bisa dilakukan setelah pesanan terkirim; jika sudah bayar, kirim bukti bayar via WhatsApp.";
-    } else {
-      attachNote.textContent = "Saat kirim ke WhatsApp, kartu struk PNG akan terunduh otomatis. Pembayaran bisa dilakukan setelah pesanan terkirim; jika sudah transfer, kirim bukti transfer via WhatsApp.";
-    }
-  }
-
-  async function copyRekening(fromTap = false) {
-    const btn = document.getElementById("btn-copy-rek");
+  async function copyRekening() {
     const toast = document.getElementById("copy-toast");
-    const original = btn.textContent;
-    let copied = false;
-
-    if (navigator.clipboard && window.isSecureContext) {
-      try {
-        await navigator.clipboard.writeText(BANK_REKENING);
-        copied = true;
-      } catch (_) {
-        copied = false;
-      }
-    }
-
-    if (!copied) {
-      const ta = document.createElement("textarea");
-      ta.value = BANK_REKENING;
-      ta.setAttribute("readonly", "");
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.focus();
-      ta.select();
-      ta.setSelectionRange(0, BANK_REKENING.length);
-      try {
-        copied = document.execCommand("copy");
-      } catch (_) {
-        copied = false;
-      }
-      ta.remove();
-    }
-
-    if (toast) {
-      toast.textContent = copied
-        ? `No. rekening ${BANK_REKENING} (a.n. ${BANK_HOLDER}) berhasil disalin.`
-        : "Blok angka rekening di atas lalu pilih Salin.";
-    }
-
-    if (!fromTap && copied) {
-      btn.textContent = "Tersalin";
-      setTimeout(() => { btn.textContent = original; }, 1800);
-    }
+    try { await navigator.clipboard.writeText(BANK_REKENING); toast.textContent = `No. rekening ${BANK_REKENING} disalin.`; }
+    catch (_) { toast.textContent = "Blok angka rekening lalu salin."; }
   }
 
   async function downloadQRIS() {
     try {
-      const res = await fetch(QRIS_FILE_URL, { cache: "no-store" });
-      if (!res.ok) throw new Error("File QRIS tidak ditemukan");
-      const blob = await res.blob();
-      const blobUrl = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = blobUrl;
-      a.download = "QRIS-Seblak-Prasmanan-GNC.jpg";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
-    } catch (err) {
-      window.open(QRIS_FILE_URL, "_blank");
-    }
+      const blob = await (await fetch(QRIS_FILE_URL, { cache: "no-store" })).blob();
+      const url = URL.createObjectURL(blob);
+      const a = Object.assign(document.createElement("a"), { href: url, download: "QRIS-Seblak-Prasmanan-GNC.jpg" });
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch (_) { window.open(QRIS_FILE_URL, "_blank"); }
   }
 
   function buildOrderCode() {
-    const d = new Date();
-    const pad = n => String(n).padStart(2, "0");
-    const rnd = Math.floor(100 + Math.random() * 900);
-    return `GNC-${d.getFullYear().toString().slice(-2)}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${rnd}`;
+    const d = new Date(), p = n => String(n).padStart(2, "0");
+    return `GNC-${d.getFullYear().toString().slice(-2)}${p(d.getMonth()+1)}${p(d.getDate())}-${Math.floor(100+Math.random()*900)}`;
   }
 
   function groupOrderItems(selected) {
-    const paketItems = selected.filter(s => String(s.category || "").includes("paket"));
-    const toppingItems = selected.filter(s => String(s.category || "").includes("topping"));
-    const minumanItems = selected.filter(s => String(s.category || "").includes("minuman"));
-    const knownIds = new Set([...paketItems, ...toppingItems, ...minumanItems].map(s => s.id));
-    const lainItems = selected.filter(s => !knownIds.has(s.id));
+    const paket = selected.filter(s => s.category.includes("paket"));
+    const topping = selected.filter(s => s.category.includes("topping"));
+    const minuman = selected.filter(s => s.category.includes("minuman"));
+    const known = new Set([...paket, ...topping, ...minuman].map(s => s.id));
+    const lain = selected.filter(s => !known.has(s.id));
     return [
-      { key: "paket", title: "Menu Utama", shortTitle: "MENU UTAMA", items: paketItems },
-      { key: "topping", title: "Topping Prasmanan", shortTitle: "TOPPING", items: toppingItems },
-      { key: "minuman", title: "Minuman Segar", shortTitle: "MINUMAN", items: minumanItems },
-      { key: "lain", title: "Lainnya", shortTitle: "LAINNYA", items: lainItems }
+      { key: "paket", title: "Menu Utama", items: paket },
+      { key: "topping", title: "Topping Prasmanan", items: topping },
+      { key: "minuman", title: "Minuman Segar", items: minuman },
+      { key: "lain", title: "Lainnya", items: lain }
     ].filter(g => g.items.length > 0);
   }
 
-  function getLevelAnchorKey(grouped, order) {
-    if (!order.level) return "";
-    if (grouped.some(g => g.key === "paket")) return "paket";
-    if (grouped.some(g => g.key === "topping")) return "topping";
-    return grouped[0]?.key || "";
-  }
-
-  function splitLongToken(ctx, token, maxWidth) {
-    const parts = [];
-    let cur = "";
-    for (const ch of token) {
-      const test = cur + ch;
-      if (ctx.measureText(test).width <= maxWidth) {
-        cur = test;
-      } else {
-        if (cur) parts.push(cur);
-        cur = ch;
-      }
-    }
-    if (cur) parts.push(cur);
-    return parts;
-  }
-
-  function wrapCanvasText(ctx, text, maxWidth) {
-    const words = String(text || "").split(/\s+/).filter(Boolean);
-    if (!words.length) return [""];
-    const lines = [];
-    let cur = "";
-    for (const w of words) {
-      const tokens = ctx.measureText(w).width > maxWidth ? splitLongToken(ctx, w, maxWidth) : [w];
-      for (const tok of tokens) {
-        const test = cur ? `${cur} ${tok}` : tok;
-        if (ctx.measureText(test).width <= maxWidth) {
-          cur = test;
-        } else {
-          if (cur) lines.push(cur);
-          cur = tok;
-        }
-      }
-    }
-    if (cur) lines.push(cur);
-    return lines;
-  }
-
-  function drawRoundRect(ctx, x, y, w, h, r) {
-    const radius = Math.min(r, w / 2, h / 2);
-    ctx.beginPath();
-    ctx.moveTo(x + radius, y);
-    ctx.arcTo(x + w, y, x + w, y + h, radius);
-    ctx.arcTo(x + w, y + h, x, y + h, radius);
-    ctx.arcTo(x, y + h, x, y, radius);
-    ctx.arcTo(x, y, x + w, y, radius);
-    ctx.closePath();
-  }
-
   function renderReceiptCanvas(order) {
-    const orderCode = order.orderCode || buildOrderCode();
-    order.orderCode = orderCode;
-    const nowText = new Date().toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" });
-    const paymentDetail = order.payment === "Transfer Bank"
-      ? `Transfer Bank (${BANK_NAME} ${BANK_REKENING} a.n. ${BANK_HOLDER})`
-      : order.payment;
-
-    const s = RECEIPT_SCALE;
-    const width = RECEIPT_CARD_BASE_PX * s;
-    const outerPad = 12 * s;
-    const innerPad = 14 * s;
-    const cardX = outerPad;
-    const cardW = width - outerPad * 2;
-    const contentX = cardX + innerPad;
-    const contentW = cardW - innerPad * 2;
-    const fontFamily = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-
-    const measureCanvas = document.createElement("canvas");
-    const mctx = measureCanvas.getContext("2d");
-
-    const metaEntries = [
-      ["No. Struk", orderCode],
-      ["Nama", order.name],
-      ["Ambil", order.delivery],
-      ...(order.delivery.includes("Delivery") ? [["Alamat", order.address]] : []),
-      ["Bayar", paymentDetail],
-      ...(order.note ? [["Catatan", order.note]] : [])
+    order.orderCode = order.orderCode || buildOrderCode();
+    const s = RECEIPT_SCALE, w = RECEIPT_CARD_BASE_PX * s, pad = 16 * s;
+    const lines = [
+      `Seblak Prasmanan GNC • #${order.orderCode}`,
+      `Nama: ${order.name}`,
+      `Ambil: ${order.delivery}`,
+      ...(order.delivery.includes("Delivery") ? [`Alamat: ${order.address}`] : []),
+      `Bayar: ${order.payment}`,
+      ...(order.level ? [`Level: ${order.level}`] : []),
+      "--------------------------------",
+      ...order.selected.map(it => `${it.name} x${it.qty} = ${rupiah(it.subtotal)}`),
+      ...(order.levelFee > 0 ? [`Biaya Level 3 = ${rupiah(order.levelFee)}`] : []),
+      "--------------------------------",
+      `Total: ${rupiah(order.total)}`
     ];
-
-    const labelW = 74 * s;
-    const colonGap = 10 * s;
-    const valueX = contentX + labelW + colonGap;
-    const valueW = Math.max(80 * s, contentX + contentW - valueX);
-
-    mctx.font = `600 ${12 * s}px ${fontFamily}`;
-    const metaWrapped = metaEntries.map(([k, v]) => ({
-      label: k,
-      lines: wrapCanvasText(mctx, v, valueW)
-    }));
-
-    const grouped = groupOrderItems(order.selected);
-    const levelAnchorKey = getLevelAnchorKey(grouped, order);
-    const groupBlocks = grouped.map(grp => {
-      const rows = grp.items.map(item => {
-        const leftText = `${item.name} x${item.qty}`;
-        const rightText = rupiah(item.subtotal);
-        mctx.font = `700 ${13 * s}px ${fontFamily}`;
-        const rightW = mctx.measureText(rightText).width + 10 * s;
-        const leftLines = wrapCanvasText(mctx, leftText, Math.max(84 * s, contentW - rightW));
-        mctx.font = `400 ${11.5 * s}px ${fontFamily}`;
-        const noteLines = item.note ? wrapCanvasText(mctx, `Catatan: ${item.note}`, contentW - 10 * s) : [];
-        return { leftLines, rightText, noteLines };
-      });
-      const showLevel = grp.key === levelAnchorKey && Boolean(order.level);
-      const levelLines = showLevel ? wrapCanvasText(mctx, `Level Pedas: ${order.level}`, contentW - 10 * s) : [];
-      const hasFee = showLevel && order.levelFee > 0;
-      return { title: grp.title.toUpperCase(), rows, levelLines, hasFee, feeText: rupiah(order.levelFee) };
-    });
-
-    const footerNote = order.payment === "Transfer Bank"
-      ? `Transfer ke ${BANK_NAME} ${BANK_REKENING} a.n. ${BANK_HOLDER}. Kirim bukti transfer di WhatsApp.`
-      : (order.payment === "QRIS"
-        ? "Pembayaran bisa setelah kirim pesanan. Jika sudah bayar, kirim bukti QRIS di WhatsApp."
-        : "Terima kasih sudah memesan di Seblak Prasmanan GNC.");
-    mctx.font = `500 ${11.5 * s}px ${fontFamily}`;
-    const footerLines = wrapCanvasText(mctx, footerNote, contentW);
-
-    let bodyH = (12 + 66 + 14) * s;
-    for (const m of metaWrapped) bodyH += Math.max(1, m.lines.length) * 18 * s + 4 * s;
-    bodyH += 14 * s;
-
-    for (const g of groupBlocks) {
-      bodyH += 26 * s;
-      for (const r of g.rows) {
-        bodyH += r.leftLines.length * 19 * s + 3 * s;
-        bodyH += r.noteLines.length * 16 * s + (r.noteLines.length ? 3 * s : 0);
-      }
-      if (g.levelLines.length) bodyH += g.levelLines.length * 18 * s + 3 * s;
-      if (g.hasFee) bodyH += 21 * s;
-      bodyH += 12 * s;
-    }
-
-    bodyH += 46 * s;
-    bodyH += footerLines.length * 17 * s + 22 * s;
-
     const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = Math.round(bodyH + outerPad * 2);
+    canvas.width = w; canvas.height = (lines.length * 24 + 48) * s;
     const ctx = canvas.getContext("2d");
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
-
-    ctx.fillStyle = "#f6f7f9";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    const cardH = canvas.height - outerPad * 2;
-    ctx.save();
-    drawRoundRect(ctx, cardX, outerPad, cardW, cardH, 14 * s);
-    ctx.fillStyle = "#ffffff";
-    ctx.fill();
-    ctx.lineWidth = 1.4 * s;
-    ctx.strokeStyle = "#e5e7eb";
-    ctx.stroke();
-    ctx.clip();
-
-    const headerH = 66 * s;
-    const grad = ctx.createLinearGradient(cardX, outerPad, cardX + cardW, outerPad + headerH);
-    grad.addColorStop(0, "#991b1b");
-    grad.addColorStop(1, "#c81e1e");
-    ctx.fillStyle = grad;
-    ctx.fillRect(cardX, outerPad, cardW, headerH);
-
-    ctx.fillStyle = "#ffffff";
-    ctx.textAlign = "left";
-    ctx.font = `800 ${17.5 * s}px ${fontFamily}`;
-    ctx.fillText("Rincian Pesanan", contentX, outerPad + 28 * s);
-    ctx.font = `500 ${11.5 * s}px ${fontFamily}`;
-    ctx.fillStyle = "rgba(255,255,255,0.92)";
-    ctx.fillText(`Seblak Prasmanan GNC • #${orderCode}`, contentX, outerPad + 47 * s);
-    ctx.fillText(nowText, contentX, outerPad + 60 * s);
-
-    let y = outerPad + headerH + 14 * s;
-
-    ctx.textAlign = "left";
-    const colonX = contentX + labelW;
-    for (const m of metaWrapped) {
-      const lineY = y + 13 * s;
-
-      ctx.font = `700 ${12 * s}px ${fontFamily}`;
-      ctx.fillStyle = "#374151";
-      ctx.fillText(m.label, contentX, lineY);
-      ctx.fillText(":", colonX, lineY);
-
-      ctx.font = `500 ${12 * s}px ${fontFamily}`;
-      ctx.fillStyle = "#111827";
-      m.lines.forEach((line, idx) => {
-        ctx.fillText(line, valueX, lineY + idx * 18 * s);
-      });
-      y += Math.max(1, m.lines.length) * 18 * s + 4 * s;
-    }
-
-    y += 4 * s;
-    ctx.strokeStyle = "#e5e7eb";
-    ctx.lineWidth = 1.2 * s;
-    ctx.beginPath();
-    ctx.moveTo(contentX, y);
-    ctx.lineTo(contentX + contentW, y);
-    ctx.stroke();
-    y += 12 * s;
-
-    for (const g of groupBlocks) {
-      drawRoundRect(ctx, contentX, y, contentW, 22 * s, 5 * s);
-      ctx.fillStyle = "#fff5f5";
-      ctx.fill();
-      ctx.fillStyle = "#c81e1e";
-      ctx.fillRect(contentX, y, 3.5 * s, 22 * s);
-
-      ctx.fillStyle = "#991b1b";
-      ctx.font = `800 ${11 * s}px ${fontFamily}`;
-      ctx.fillText(g.title, contentX + 10 * s, y + 15 * s);
-      y += 28 * s;
-
-      for (const r of g.rows) {
-        ctx.fillStyle = "#1f2937";
-        ctx.font = `700 ${13 * s}px ${fontFamily}`;
-        r.leftLines.forEach((ll, idx) => {
-          const ly = y + 14 * s + idx * 19 * s;
-          ctx.fillText(ll, contentX + 3 * s, ly);
-          if (idx === 0) {
-            ctx.textAlign = "right";
-            ctx.fillText(r.rightText, contentX + contentW, ly);
-            ctx.textAlign = "left";
-          }
-        });
-        y += r.leftLines.length * 19 * s + 3 * s;
-
-        if (r.noteLines.length) {
-          ctx.fillStyle = "#6b7280";
-          ctx.font = `500 ${11.5 * s}px ${fontFamily}`;
-          for (const nl of r.noteLines) {
-            ctx.fillText(nl, contentX + 10 * s, y + 12.5 * s);
-            y += 16 * s;
-          }
-          y += 3 * s;
-        }
-      }
-
-      if (g.levelLines.length) {
-        ctx.fillStyle = "#991b1b";
-        ctx.font = `700 ${12 * s}px ${fontFamily}`;
-        for (const ll of g.levelLines) {
-          ctx.fillText(ll, contentX + 10 * s, y + 13.5 * s);
-          y += 18 * s;
-        }
-      }
-      if (g.hasFee) {
-        ctx.fillStyle = "#1f2937";
-        ctx.font = `600 ${12.5 * s}px ${fontFamily}`;
-        ctx.fillText("Biaya Level 3", contentX + 3 * s, y + 14 * s);
-        ctx.textAlign = "right";
-        ctx.fillText(g.feeText, contentX + contentW, y + 14 * s);
-        ctx.textAlign = "left";
-        y += 21 * s;
-      }
-      y += 8 * s;
-    }
-
-    drawRoundRect(ctx, contentX, y, contentW, 40 * s, 10 * s);
-    ctx.fillStyle = "#fff5f5";
-    ctx.fill();
-    ctx.strokeStyle = "#fecaca";
-    ctx.lineWidth = 1.2 * s;
-    ctx.stroke();
-
-    ctx.fillStyle = "#991b1b";
-    ctx.font = `800 ${14 * s}px ${fontFamily}`;
-    ctx.fillText("Total Tagihan", contentX + 11 * s, y + 25 * s);
-    ctx.textAlign = "right";
-    ctx.font = `800 ${15 * s}px ${fontFamily}`;
-    ctx.fillText(rupiah(order.total), contentX + contentW - 11 * s, y + 25 * s);
-    ctx.textAlign = "left";
-    y += 50 * s;
-
-    ctx.fillStyle = "#6b7280";
-    ctx.font = `500 ${11.5 * s}px ${fontFamily}`;
-    for (const fl of footerLines) {
-      ctx.fillText(fl, contentX, y + 13 * s);
-      y += 17 * s;
-    }
-
-    ctx.restore();
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#991b1b"; ctx.fillRect(0, 0, canvas.width, 52 * s);
+    ctx.fillStyle = "#ffffff"; ctx.font = `800 ${16*s}px sans-serif`;
+    ctx.fillText("STRUK SEBLAK PRASMANAN GNC", pad, 32 * s);
+    ctx.fillStyle = "#111827"; ctx.font = `600 ${13*s}px sans-serif`;
+    lines.forEach((ln, i) => ctx.fillText(ln, pad, (76 + i * 24) * s));
     return canvas;
   }
 
@@ -1482,374 +748,82 @@
     const order = orderOverride || pendingOrder || collectOrder();
     if (!order) return;
     const canvas = renderReceiptCanvas(order);
-    const filename = `Struk-${order.orderCode || "Seblak-GNC"}.png`;
-
-    if (canvas.toBlob) {
-      canvas.toBlob(blob => {
-        if (!blob) {
-          triggerDataDownload(canvas.toDataURL("image/png"), filename);
-          return;
-        }
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 2500);
-      }, "image/png");
-    } else {
-      triggerDataDownload(canvas.toDataURL("image/png"), filename);
-    }
-  }
-
-  function triggerDataDownload(dataUrl, filename) {
-    const a = document.createElement("a");
-    a.href = dataUrl;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    const a = Object.assign(document.createElement("a"), { href: canvas.toDataURL("image/png"), download: `Struk-${order.orderCode}.png` });
+    document.body.appendChild(a); a.click(); a.remove();
   }
 
   function collectOrder() {
-    const { itemsTotal, menuUtamaTotal, toppingTotal, foodTotal, levelFee, total } = calcTotal();
-    if (itemsTotal <= 0) {
-      const paketCard = document.getElementById("paket-list")?.closest(".card");
-      focusCardOrField(paketCard);
-      alert("Pilih minimal 1 item yang tersedia.");
-      return null;
-    }
-
+    const calc = calcTotal();
+    if (calc.itemsTotal <= 0) { alert("Pilih minimal 1 item yang tersedia."); return null; }
     const levelEl = document.querySelector('input[name="level"]:checked');
-    let level = "";
-    if (foodTotal > 0) {
-      if (!levelEl) {
-        const levelCard = document.getElementById("level-card");
-        focusCardOrField(levelCard);
-        alert("Pilih level pedas terlebih dahulu.");
-        return null;
-      }
-      level = levelEl.value;
+    if (calc.foodTotal > 0 && !levelEl) { alert("Pilih level pedas terlebih dahulu."); return null; }
+    const name = document.getElementById("cust-name").value.trim();
+    if (!name) { alert("Isi nama pemesan."); return null; }
+    const delivery = document.getElementById("delivery-type").value;
+    if (!delivery) { alert("Pilih metode pengambilan terlebih dahulu."); return null; }
+    const address = document.getElementById("cust-address").value.trim();
+    if (delivery.includes("Delivery") && !address) { alert("Isi alamat pengiriman."); return null; }
+    if (calc.menuUtamaTotal === 0 && calc.toppingTotal > 0 && calc.toppingTotal < getToppingOnlyMin(delivery)) {
+      alert(`Minimal topping ${rupiah(getToppingOnlyMin(delivery))}.`); return null;
     }
-
-    const nameInput = document.getElementById("cust-name");
-    const name = nameInput.value.trim();
-    if (!name) {
-      focusCardOrField(nameInput.closest(".form-group") || nameInput, nameInput);
-      alert("Isi nama pemesan.");
-      return null;
+    if (delivery.includes("Luar Perum GNC") && calc.total < MIN_ORDER_LUAR_GNC) {
+      alert(`Minimal belanja ${rupiah(MIN_ORDER_LUAR_GNC)} untuk luar GNC.`); return null;
     }
-
-    const deliveryEl = document.getElementById("delivery-type");
-    const delivery = deliveryEl.value;
-    if (!delivery) {
-      focusCardOrField(deliveryEl.closest(".form-group") || deliveryEl, deliveryEl);
-      alert("Pilih metode pengambilan terlebih dahulu.");
-      return null;
-    }
-
-    const addressInput = document.getElementById("cust-address");
-    const address = addressInput.value.trim();
-    if (delivery.includes("Delivery") && !address) {
-      focusCardOrField(addressInput.closest(".form-group") || addressInput, addressInput);
-      alert("Isi alamat pengiriman.");
-      return null;
-    }
-
-    const isToppingOnly = menuUtamaTotal === 0 && toppingTotal > 0;
-    if (isToppingOnly) {
-      const minTopping = getToppingOnlyMin(delivery);
-      if (toppingTotal < minTopping) {
-        const areaLabel = delivery.includes("Luar Perum GNC") ? "luar Perum GNC" : "area GNC";
-        expandToppingCard(false);
-        const toppingTarget = document.getElementById("topping-min-info") || document.getElementById("topping-body");
-        focusCardOrField(toppingTarget);
-        alert(
-          `Minimal pemesanan hanya topping prasmanan (di luar minuman) untuk ${areaLabel} adalah ${rupiah(minTopping)}. Subtotal topping Anda saat ini ${rupiah(toppingTotal)}.`
-        );
-        return null;
-      }
-    }
-
-    if (delivery.includes("Luar Perum GNC") && total < MIN_ORDER_LUAR_GNC) {
-      focusCardOrField(deliveryEl.closest(".form-group") || deliveryEl, deliveryEl);
-      alert(`Minimal belanja ${rupiah(MIN_ORDER_LUAR_GNC)} untuk delivery di luar Perum GNC. Total Anda saat ini ${rupiah(total)}.`);
-      return null;
-    }
-
-    const note = document.getElementById("cust-note").value.trim();
-    const paymentEl = document.getElementById("payment-method");
-    const payment = paymentEl.value;
-    if (!payment) {
-      focusCardOrField(paymentEl.closest(".form-group") || paymentEl, paymentEl);
-      alert("Pilih metode pembayaran terlebih dahulu.");
-      return null;
-    }
-
-    const selected = [];
-    for (const item of items) {
-      if (!item.soldOut && cart[item.id] > 0) {
-        selected.push({
-          id: item.id,
-          category: item.category,
-          name: item.name,
-          qty: cart[item.id],
-          subtotal: item.price * cart[item.id],
-          note: (itemNotes[item.id] || "").trim()
-        });
-      }
-    }
+    const payment = document.getElementById("payment-method").value;
+    if (!payment) { alert("Pilih metode pembayaran terlebih dahulu."); return null; }
+    const selected = items.filter(it => !it.soldOut && cart[it.id] > 0).map(it => ({
+      id: it.id, category: it.category, name: it.name, qty: cart[it.id], subtotal: it.price * cart[it.id], note: (itemNotes[it.id] || "").trim()
+    }));
     return {
       orderCode: pendingOrder?.orderCode || buildOrderCode(),
-      name, delivery, address, level, note, payment, selected, itemsTotal, menuUtamaTotal, toppingTotal, foodTotal, levelFee, total
+      name, delivery, address, level: calc.foodTotal > 0 ? levelEl.value : "",
+      note: document.getElementById("cust-note").value.trim(), payment, selected, ...calc
     };
   }
 
-  function renderPreviewGroup(grp, order, levelAnchorKey) {
-    const rows = grp.items.map(s => `
-      <div>
-        <div class="preview-item">
-          <span>${escapeHtml(s.name)} x${s.qty}</span>
-          <strong>${rupiah(s.subtotal)}</strong>
-        </div>
-        ${s.note ? `<div class="preview-item-note">Catatan: ${escapeHtml(s.note)}</div>` : ""}
-      </div>
-    `).join("");
-
-    let extraHtml = "";
-    if (grp.key === levelAnchorKey && order.level) {
-      extraHtml += `
-        <div class="preview-item-note">Level Pedas: <strong>${escapeHtml(order.level)}</strong></div>
-      `;
-      if (order.levelFee > 0) {
-        extraHtml += `
-          <div class="preview-item">
-            <span>Biaya Level 3 (Extra Pedas)</span>
-            <strong>${rupiah(order.levelFee)}</strong>
-          </div>
-        `;
-      }
-    }
-
-    return `
-      <div class="preview-group">
-        <div class="preview-group-title">${escapeHtml(grp.title)}</div>
-        ${rows}
-        ${extraHtml}
-      </div>
-    `;
-  }
-
   async function openPreview() {
-    const orderAwal = collectOrder();
-    if (!orderAwal) return;
-
-    const btn = document.getElementById("btn-preview");
-    const labelAsli = btn.textContent;
-    btn.disabled = true;
-    btn.textContent = "Cek Stok...";
-
-    const sync = await loadFromSheet(true);
-
-    btn.disabled = false;
-    btn.textContent = labelAsli;
-
-    if (sync.ok && sync.newlySoldOut.length > 0) {
-      closePreview();
-      alert(
-        `Maaf, stok baru saja diupdate di spreadsheet.\nItem berikut sudah HABIS dan dihapus dari pesanan:\n- ${sync.newlySoldOut.join("\n- ")}\n\nSilakan periksa kembali menu Anda.`
-      );
-      return;
-    }
-
     const order = collectOrder();
     if (!order) return;
     pendingOrder = order;
-
-    const paymentDetail = order.payment === "Transfer Bank"
-      ? `Transfer Bank (${BANK_NAME} ${BANK_REKENING} a.n. ${BANK_HOLDER})`
-      : order.payment;
-
-    let metaHtml = `
-      <div><strong>No. Struk:</strong> ${escapeHtml(order.orderCode)}</div>
-      <div><strong>Nama:</strong> ${escapeHtml(order.name)}</div>
-      <div><strong>Pengambilan:</strong> ${escapeHtml(order.delivery)}</div>
-      ${order.delivery.includes("Delivery") ? `<div><strong>Alamat:</strong> ${escapeHtml(order.address)}</div>` : ""}
-      <div><strong>Pembayaran:</strong> ${escapeHtml(paymentDetail)}</div>
-      ${order.note ? `<div><strong>Catatan Tambahan:</strong> ${escapeHtml(order.note)}</div>` : ""}
-    `;
-    document.getElementById("preview-meta").innerHTML = metaHtml;
-
-    const grouped = groupOrderItems(order.selected);
-    const levelAnchorKey = getLevelAnchorKey(grouped, order);
-    const listHtml = grouped.map(grp => renderPreviewGroup(grp, order, levelAnchorKey)).join("");
-
-    document.getElementById("preview-list").innerHTML = listHtml;
+    document.getElementById("preview-meta").innerHTML =
+      `<div><strong>No. Struk:</strong> ${escapeHtml(order.orderCode)}</div><div><strong>Nama:</strong> ${escapeHtml(order.name)}</div><div><strong>Pengambilan:</strong> ${escapeHtml(order.delivery)}</div>${order.delivery.includes("Delivery") ? `<div><strong>Alamat:</strong> ${escapeHtml(order.address)}</div>` : ""}<div><strong>Pembayaran:</strong> ${escapeHtml(order.payment)}</div>`;
+    document.getElementById("preview-list").innerHTML = groupOrderItems(order.selected).map(g =>
+      `<div class="preview-group"><div class="preview-group-title">${escapeHtml(g.title)}</div>${g.items.map(s => `<div class="preview-item"><span>${escapeHtml(s.name)} x${s.qty}</span><strong>${rupiah(s.subtotal)}</strong></div>`).join("")}</div>`
+    ).join("");
     document.getElementById("preview-total").textContent = rupiah(order.total);
-    refreshModalAttachNote(order.payment);
-    const modal = document.getElementById("preview-modal");
-    modal.classList.add("open");
-    modal.scrollTop = 0;
-    modal.querySelector(".modal-card").scrollTop = 0;
+    document.getElementById("preview-modal").classList.add("open");
   }
 
-  function closePreview() {
-    document.getElementById("preview-modal").classList.remove("open");
-  }
-
-  function openThankYouModal(order, waUrl = "", popupBlocked = false) {
-    const summaryEl = document.getElementById("thankyou-summary");
-    const statusEl = document.getElementById("thankyou-status");
-    const descEl = document.getElementById("thankyou-desc");
-    const fallbackEl = document.getElementById("thankyou-wa-fallback");
-
-    if (statusEl) {
-      statusEl.textContent = order.payment === "Tunai / COD"
-        ? "Pesanan Anda sedang disiapkan untuk diproses tim Seblak Prasmanan GNC."
-        : "Pesanan Anda sedang disiapkan setelah konfirmasi dan bukti bayar masuk di WhatsApp.";
-    }
-
-    if (summaryEl) {
-      const paymentText = order.payment === "Transfer Bank"
-        ? `${order.payment} (${BANK_NAME} ${BANK_REKENING} a.n. ${BANK_HOLDER})`
-        : order.payment;
-      summaryEl.innerHTML = `
-        <div><strong>No. Struk:</strong> ${escapeHtml(order.orderCode)}</div>
-        <div><strong>Nama:</strong> ${escapeHtml(order.name)}</div>
-        <div><strong>Total Tagihan:</strong> ${rupiah(order.total)}</div>
-        <div><strong>Pembayaran:</strong> ${escapeHtml(paymentText)}</div>
-      `;
-    }
-
-    if (fallbackEl) {
-      if (waUrl) {
-        fallbackEl.href = waUrl;
-        fallbackEl.classList.add("visible");
-        fallbackEl.textContent = popupBlocked ? "Buka WhatsApp (Pop-up Diblokir)" : "Buka WhatsApp Lagi";
-      } else {
-        fallbackEl.href = "#";
-        fallbackEl.classList.remove("visible");
-      }
-    }
-
-    if (descEl) {
-      if (popupBlocked) {
-        descEl.textContent = "Kartu struk PNG sudah diunduh, namun tab WhatsApp diblokir browser. Ketuk tombol Buka WhatsApp di bawah untuk mengirim pesanan.";
-      } else if (AUTO_DOWNLOAD_PNG_ON_WA) {
-        descEl.textContent = "WhatsApp sudah dibuka dan kartu struk PNG telah terunduh. Kirim chat pesanannya (dan bukti bayar bila sudah transfer/QRIS).";
-      } else {
-        descEl.textContent = "WhatsApp sudah dibuka. Kirim chat pesanannya dan lampirkan bukti bayar bila sudah transfer/QRIS.";
-      }
-    }
-
-    const modal = document.getElementById("thankyou-modal");
-    modal.classList.add("open");
-    modal.scrollTop = 0;
-    modal.querySelector(".modal-card").scrollTop = 0;
-  }
+  function closePreview() { document.getElementById("preview-modal").classList.remove("open"); }
 
   function resetOrderForNextCustomer() {
-    cart = {};
-    itemNotes = {};
-    pendingOrder = null;
+    cart = {}; itemNotes = {}; pendingOrder = null;
     categoryCollapsed.paket = false;
     categoryCollapsed.topping = false;
     categoryCollapsed.minuman = false;
-
     document.querySelectorAll('input[name="level"]').forEach(r => { r.checked = false; });
-    document.getElementById("cust-name").value = "";
-    document.getElementById("delivery-type").value = "";
-    document.getElementById("cust-address").value = "";
-    document.getElementById("cust-note").value = "";
-    document.getElementById("payment-method").value = "";
-    document.getElementById("copy-toast").textContent = "";
-
-    const fallbackEl = document.getElementById("thankyou-wa-fallback");
-    if (fallbackEl) {
-      fallbackEl.href = "#";
-      fallbackEl.classList.remove("visible");
-    }
-
-    toggleAddress();
-    togglePayment();
-    renderAll();
-
+    ["cust-name","delivery-type","cust-address","cust-note","payment-method"].forEach(id => { document.getElementById(id).value = ""; });
+    toggleAddress(); togglePayment(); renderAll();
     document.getElementById("thankyou-modal").classList.remove("open");
-    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   async function checkoutWA() {
-    const orderCheck = collectOrder();
-    if (!orderCheck) return;
-
-    const confirmBtn = document.getElementById("btn-confirm-wa");
-    const labelAsli = confirmBtn.textContent;
-    confirmBtn.disabled = true;
-    confirmBtn.textContent = "Cek Stok...";
-
-    const sync = await loadFromSheet(true);
-
-    confirmBtn.disabled = false;
-    confirmBtn.textContent = labelAsli;
-
-    if (sync.ok && sync.newlySoldOut.length > 0) {
-      closePreview();
-      alert(
-        `Stok baru saja berubah saat Anda akan mengirim pesanan.\nItem berikut sudah HABIS:\n- ${sync.newlySoldOut.join("\n- ")}\n\nPesanan belum dikirim ke WhatsApp.`
-      );
-      return;
-    }
-
     const order = collectOrder() || pendingOrder;
     if (!order) return;
-
-    const divider = "--------------------------------";
-    const grouped = groupOrderItems(order.selected);
-    const levelAnchorKey = getLevelAnchorKey(grouped, order);
-    const detailSections = grouped.map(grp => {
-      const rows = grp.items.map(s => {
-        const base = `- ${s.name} x${s.qty} = ${rupiah(s.subtotal)}`;
-        return s.note ? `${base}\n  Catatan: ${s.note}` : base;
-      });
-      if (grp.key === levelAnchorKey && order.level) {
-        rows.push(`  Level Pedas: ${order.level}`);
-        if (order.levelFee > 0) rows.push(`- Biaya Level 3 = ${rupiah(order.levelFee)}`);
-      }
-      return `*${grp.title}:*\n${rows.join("\n")}`;
-    });
-
-    let msg = `*PESANAN SEBLAK PRASMANAN GNC*\n${divider}\n`;
-    msg += `No. Struk: ${order.orderCode}\nNama: ${order.name}\nPengambilan: ${order.delivery}\n`;
-    if (order.delivery.includes("Delivery")) msg += `Alamat: ${order.address}\n`;
-    if (order.note) msg += `Catatan Tambahan: ${order.note}\n`;
-    msg += `${divider}\n${detailSections.join("\n\n")}\n${divider}\n`;
-    msg += `*Total: ${rupiah(order.total)}*\nPembayaran: ${order.payment}`;
-    if (order.payment === "Transfer Bank") {
-      msg += `\nRekening: ${BANK_NAME} ${BANK_REKENING} a.n. ${BANK_HOLDER}`;
-      msg += `\nInfo: Pembayaran bisa dilakukan setelah kirim pesanan. Jika sudah transfer, kirim bukti transfer via WhatsApp.`;
-    } else if (order.payment === "QRIS") {
-      msg += `\nInfo: Pembayaran bisa dilakukan setelah kirim pesanan. Jika sudah bayar, kirim bukti QRIS via WhatsApp.`;
-    }
-
-    if (AUTO_DOWNLOAD_PNG_ON_WA) {
-      downloadReceiptPNG(order);
-    }
-
-    logOrderToSheet(order);
-
-    const completedOrder = { ...order };
+    const itemLines = order.selected.map(s => `- ${s.name} x${s.qty} = ${rupiah(s.subtotal)}`).join("\n");
+    const msg = `*PESANAN SEBLAK PRASMANAN GNC*\nNo. Struk: ${order.orderCode}\nNama: ${order.name}\nPengambilan: ${order.delivery}\n${order.delivery.includes("Delivery") ? `Alamat: ${order.address}\n` : ""}${order.level ? `Level: ${order.level}\n` : ""}${itemLines}\n*Total: ${rupiah(order.total)}*\nPembayaran: ${order.payment}`;
+    if (AUTO_DOWNLOAD_PNG_ON_WA) downloadReceiptPNG(order);
+    await logOrderToSheet(order);
     const waUrl = `https://wa.me/${NOMOR_WA_TOKO}?text=${encodeURIComponent(msg)}`;
-    pendingOrder = null;
     closePreview();
-
     const waWin = window.open(waUrl, "_blank", "noopener");
-    const popupBlocked = !waWin || waWin.closed;
-    openThankYouModal(completedOrder, waUrl, popupBlocked);
+    const fb = document.getElementById("thankyou-wa-fallback");
+    fb.href = waUrl; fb.classList.add("visible");
+    document.getElementById("thankyou-summary").innerHTML = `<div><strong>No. Struk:</strong> ${escapeHtml(order.orderCode)}</div><div><strong>Total:</strong> ${rupiah(order.total)}</div>`;
+    document.getElementById("thankyou-desc").textContent = (!waWin || waWin.closed) ? "Pop-up WhatsApp diblokir. Ketuk tombol Buka WhatsApp Lagi." : "WhatsApp sudah dibuka dan struk PNG terunduh.";
+    document.getElementById("thankyou-modal").classList.add("open");
   }
 
-  refreshModalAttachNote("");
   updateAllCategoryToggles();
   loadFromSheet();
 </script>
