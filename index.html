@@ -114,7 +114,7 @@
     .item-price { font-weight: 700; color: var(--primary); font-size: 0.88rem; margin-top: 4px; }
     .item-note-input {
       width: 100%; margin-top: 8px; padding: 8px 10px;
-      border: 1px solid var(--border); border-radius: 8px; font-size: 0.82rem;
+      border: 1px solid var(--border); border-radius: 8px; font-size: 16px;
       background: #fafafa; color: var(--text);
     }
     .item-note-input:focus { outline: none; border-color: var(--primary); background: #fff; }
@@ -155,7 +155,7 @@
     .form-group { margin-bottom: 12px; }
     .form-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; }
     .form-group input, .form-group textarea, .form-group select {
-      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 0.92rem;
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 16px;
     }
     .min-order-info {
       display: none; margin-top: 8px; padding: 8px 10px; border-radius: 8px;
@@ -558,8 +558,8 @@
   // PENGATURAN TOKO
   // ========================================================
   const NOMOR_WA_TOKO = "6281378979334";
-  // Opsional: isi URL Web App Google Apps Script jika ingin sinkron instan tanpa delay CDN CSV
-  const APPS_SCRIPT_URL = "";
+  // Terhubung ke Web App Google Apps Script
+  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzDkKl_Q26ulM2S0Rx1mflMejPCIUqF9Knvf29N-LNtLRSJLO0YPq_gHfHp40ud2uh8/exec";
   const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTdbCQjiV7kz5aa6lGGbtDVGOzgjvEQtYaD9f78MsGhZyFFEYfsnnEQYhxtfLVA7RzQzc-L8TTk7Bp_/pub?gid=0&single=true&output=csv";
   const SHEET_TAB_NAME = "Menu_Stok";
   const QRIS_FILE_URL = "qris.jpg";
@@ -750,6 +750,32 @@
       }
     }
     throw lastErr;
+  }
+
+  async function logOrderToSheet(order) {
+    const scriptUrl = (APPS_SCRIPT_URL || "").trim();
+    if (!scriptUrl) return;
+    try {
+      await fetch(scriptUrl, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          orderCode: order.orderCode,
+          name: order.name,
+          delivery: order.delivery,
+          address: order.address,
+          level: order.level,
+          selected: order.selected,
+          note: order.note,
+          payment: order.payment,
+          total: order.total,
+          receiptDataUrl: ""
+        })
+      });
+    } catch (err) {
+      console.warn("Gagal mencatat pesanan ke Apps Script:", err);
+    }
   }
 
   async function loadFromSheet(silent = false) {
@@ -1339,7 +1365,6 @@
 
     let y = outerPad + headerH + 14 * s;
 
-    // Meta pemesan: label, titik dua (:), dan nilai di kolom terpisah agar sejajar
     ctx.textAlign = "left";
     const colonX = contentX + labelW;
     for (const m of metaWrapped) {
@@ -1809,6 +1834,8 @@
     if (AUTO_DOWNLOAD_PNG_ON_WA) {
       downloadReceiptPNG(order);
     }
+
+    logOrderToSheet(order);
 
     const completedOrder = { ...order };
     const waUrl = `https://wa.me/${NOMOR_WA_TOKO}?text=${encodeURIComponent(msg)}`;
