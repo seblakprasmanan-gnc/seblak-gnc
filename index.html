@@ -1244,11 +1244,15 @@
       ...(order.note ? [["Catatan", order.note]] : [])
     ];
 
+    const labelW = 74 * s;
+    const colonGap = 10 * s;
+    const valueX = contentX + labelW + colonGap;
+    const valueW = Math.max(80 * s, contentX + contentW - valueX);
+
     mctx.font = `600 ${12 * s}px ${fontFamily}`;
-    const labelW = 68 * s;
     const metaWrapped = metaEntries.map(([k, v]) => ({
       label: k,
-      lines: wrapCanvasText(mctx, v, contentW - labelW)
+      lines: wrapCanvasText(mctx, v, valueW)
     }));
 
     const grouped = groupOrderItems(order.selected);
@@ -1334,15 +1338,21 @@
 
     let y = outerPad + headerH + 14 * s;
 
+    // Meta pemesan: label, titik dua (:), dan nilai di kolom terpisah agar sejajar
     ctx.textAlign = "left";
+    const colonX = contentX + labelW;
     for (const m of metaWrapped) {
+      const lineY = y + 13 * s;
+
       ctx.font = `700 ${12 * s}px ${fontFamily}`;
       ctx.fillStyle = "#374151";
-      ctx.fillText(`${m.label}:`, contentX, y + 13 * s);
+      ctx.fillText(m.label, contentX, lineY);
+      ctx.fillText(":", colonX, lineY);
+
       ctx.font = `500 ${12 * s}px ${fontFamily}`;
       ctx.fillStyle = "#111827";
       m.lines.forEach((line, idx) => {
-        ctx.fillText(line, contentX + labelW, y + 13 * s + idx * 18 * s);
+        ctx.fillText(line, valueX, lineY + idx * 18 * s);
       });
       y += Math.max(1, m.lines.length) * 18 * s + 4 * s;
     }
