@@ -558,7 +558,6 @@
   // PENGATURAN TOKO
   // ========================================================
   const NOMOR_WA_TOKO = "6281378979334";
-  // Terhubung ke Web App Google Apps Script
   const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzDkKl_Q26ulM2S0Rx1mflMejPCIUqF9Knvf29N-LNtLRSJLO0YPq_gHfHp40ud2uh8/exec";
   const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTdbCQjiV7kz5aa6lGGbtDVGOzgjvEQtYaD9f78MsGhZyFFEYfsnnEQYhxtfLVA7RzQzc-L8TTk7Bp_/pub?gid=0&single=true&output=csv";
   const SHEET_TAB_NAME = "Menu_Stok";
@@ -571,7 +570,6 @@
   const MIN_TOPPING_AREA_GNC = 15000;
   const MIN_TOPPING_LUAR_GNC = 18000;
   const AUTO_DOWNLOAD_PNG_ON_WA = true;
-  // Lebar kartu 57mm (384px dasar), di-render 3x (1152px) agar tajam di HP & WhatsApp
   const RECEIPT_CARD_BASE_PX = 384;
   const RECEIPT_SCALE = 3;
   // ========================================================
@@ -756,6 +754,14 @@
     const scriptUrl = (APPS_SCRIPT_URL || "").trim();
     if (!scriptUrl) return;
     try {
+      let receiptDataUrl = "";
+      try {
+        const canvas = renderReceiptCanvas(order);
+        receiptDataUrl = canvas.toDataURL("image/jpeg", 0.65);
+      } catch (_) {
+        receiptDataUrl = "";
+      }
+
       await fetch(scriptUrl, {
         method: "POST",
         mode: "no-cors",
@@ -770,7 +776,7 @@
           note: order.note,
           payment: order.payment,
           total: order.total,
-          receiptDataUrl: ""
+          receiptDataUrl
         })
       });
     } catch (err) {
