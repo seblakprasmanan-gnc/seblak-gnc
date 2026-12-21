@@ -43,6 +43,14 @@
       opacity: 0.55;
       pointer-events: none;
     }
+    .card.field-error-flash,
+    .form-group.field-error-flash input,
+    .form-group.field-error-flash textarea,
+    .form-group.field-error-flash select {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(200, 30, 30, 0.18);
+      transition: box-shadow 0.25s ease, border-color 0.25s ease;
+    }
     .card-header {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
       margin-bottom: 12px;
@@ -269,6 +277,27 @@
       background: #16a34a; color: #fff; font-weight: 700; cursor: pointer;
     }
     .btn-confirm-wa:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Modal Ucapan Terima Kasih */
+    .thankyou-card { text-align: center; }
+    .thankyou-icon {
+      width: 52px; height: 52px; margin: 0 auto 10px; border-radius: 999px;
+      background: #dcfce7; color: #15803d; display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; font-weight: 800;
+    }
+    .thankyou-status {
+      margin: 6px 0 8px; padding: 8px 12px; border-radius: 10px;
+      background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534;
+      font-size: 0.84rem; font-weight: 700; text-align: center;
+    }
+    .thankyou-summary {
+      background: #f9fafb; border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; margin: 12px 0 14px; font-size: 0.86rem; line-height: 1.6; text-align: left;
+    }
+    .btn-new-order {
+      width: 100%; padding: 12px 16px; border-radius: 12px; border: none;
+      background: var(--primary); color: #fff; font-size: 0.95rem; font-weight: 700; cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -495,6 +524,19 @@
       <button type="button" class="btn-png" onclick="downloadReceiptPNG()">Download Struk</button>
       <button type="button" class="btn-confirm-wa" id="btn-confirm-wa" onclick="checkoutWA()">Kirim ke WhatsApp</button>
     </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="thankyou-modal" role="dialog" aria-modal="true" aria-labelledby="thankyou-title">
+  <div class="modal-card thankyou-card">
+    <div class="thankyou-icon" aria-hidden="true">✓</div>
+    <h3 class="modal-title" id="thankyou-title" style="text-align:center;">Terima Kasih Sudah Memesan!</h3>
+    <div class="thankyou-status" id="thankyou-status">Pesanan Anda sedang disiapkan setelah konfirmasi di WhatsApp.</div>
+    <p class="modal-attach-note" id="thankyou-desc" style="text-align:center;margin-bottom:0;">
+      WhatsApp sudah dibuka dan file struk PNG telah terunduh.
+    </p>
+    <div class="thankyou-summary" id="thankyou-summary"></div>
+    <button type="button" class="btn-new-order" onclick="resetOrderForNextCustomer()">Kembali ke Menu</button>
   </div>
 </div>
 
@@ -882,6 +924,24 @@
     if (scrollIntoView) {
       const target = document.getElementById("topping-min-info") || document.getElementById("topping-body");
       if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }
+
+  function focusCardOrField(targetEl, focusInputEl = null) {
+    if (!targetEl) return;
+    const card = targetEl.classList?.contains("card")
+      ? targetEl
+      : targetEl.closest(".card") || targetEl;
+
+    targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+
+    card.classList.remove("field-error-flash");
+    void card.offsetWidth;
+    card.classList.add("field-error-flash");
+    setTimeout(() => card.classList.remove("field-error-flash"), 1600);
+
+    if (focusInputEl && typeof focusInputEl.focus === "function") {
+      setTimeout(() => focusInputEl.focus({ preventScroll: true }), 260);
     }
   }
 
@@ -1381,32 +1441,51 @@
 
   function collectOrder() {
     const { itemsTotal, menuUtamaTotal, toppingTotal, foodTotal, levelFee, total } = calcTotal();
-    if (itemsTotal <= 0) { alert("Pilih minimal 1 item yang tersedia."); return null; }
+    if (itemsTotal <= 0) {
+      const paketCard = document.getElementById("paket-list")?.closest(".card");
+      focusCardOrField(paketCard);
+      alert("Pilih minimal 1 item yang tersedia.");
+      return null;
+    }
 
     const levelEl = document.querySelector('input[name="level"]:checked');
     let level = "";
     if (foodTotal > 0) {
       if (!levelEl) {
         const levelCard = document.getElementById("level-card");
-        if (levelCard) levelCard.scrollIntoView({ behavior: "smooth", block: "center" });
+        focusCardOrField(levelCard);
         alert("Pilih level pedas terlebih dahulu.");
         return null;
       }
       level = levelEl.value;
     }
 
-    const name = document.getElementById("cust-name").value.trim();
-    if (!name) { alert("Isi nama pemesan."); return null; }
-    const delivery = document.getElementById("delivery-type").value;
-    const address = document.getElementById("cust-address").value.trim();
-    if (delivery.includes("Delivery") && !address) { alert("Isi alamat pengiriman."); return null; }
+    const nameInput = document.getElementById("cust-name");
+    const name = nameInput.value.trim();
+    if (!name) {
+      focusCardOrField(nameInput.closest(".form-group") || nameInput, nameInput);
+      alert("Isi nama pemesan.");
+      return null;
+    }
+
+    const deliveryEl = document.getElementById("delivery-type");
+    const delivery = deliveryEl.value;
+    const addressInput = document.getElementById("cust-address");
+    const address = addressInput.value.trim();
+    if (delivery.includes("Delivery") && !address) {
+      focusCardOrField(addressInput.closest(".form-group") || addressInput, addressInput);
+      alert("Isi alamat pengiriman.");
+      return null;
+    }
 
     const isToppingOnly = menuUtamaTotal === 0 && toppingTotal > 0;
     if (isToppingOnly) {
       const minTopping = getToppingOnlyMin(delivery);
       if (toppingTotal < minTopping) {
         const areaLabel = delivery.includes("Luar Perum GNC") ? "luar Perum GNC" : "area GNC";
-        expandToppingCard(true);
+        expandToppingCard(false);
+        const toppingTarget = document.getElementById("topping-min-info") || document.getElementById("topping-body");
+        focusCardOrField(toppingTarget);
         alert(
           `Minimal pemesanan hanya topping prasmanan (di luar minuman) untuk ${areaLabel} adalah ${rupiah(minTopping)}. Subtotal topping Anda saat ini ${rupiah(toppingTotal)}.`
         );
@@ -1415,12 +1494,19 @@
     }
 
     if (delivery.includes("Luar Perum GNC") && total < MIN_ORDER_LUAR_GNC) {
+      focusCardOrField(deliveryEl.closest(".form-group") || deliveryEl, deliveryEl);
       alert(`Minimal belanja ${rupiah(MIN_ORDER_LUAR_GNC)} untuk delivery di luar Perum GNC. Total Anda saat ini ${rupiah(total)}.`);
       return null;
     }
+
     const note = document.getElementById("cust-note").value.trim();
-    const payment = document.getElementById("payment-method").value;
-    if (!payment) { alert("Pilih metode pembayaran terlebih dahulu."); return null; }
+    const paymentEl = document.getElementById("payment-method");
+    const payment = paymentEl.value;
+    if (!payment) {
+      focusCardOrField(paymentEl.closest(".form-group") || paymentEl, paymentEl);
+      alert("Pilih metode pembayaran terlebih dahulu.");
+      return null;
+    }
 
     const selected = [];
     for (const item of items) {
@@ -1533,6 +1619,62 @@
     document.getElementById("preview-modal").classList.remove("open");
   }
 
+  function openThankYouModal(order) {
+    const summaryEl = document.getElementById("thankyou-summary");
+    const statusEl = document.getElementById("thankyou-status");
+    const descEl = document.getElementById("thankyou-desc");
+
+    if (statusEl) {
+      statusEl.textContent = order.payment === "Tunai / COD"
+        ? "Pesanan Anda sedang disiapkan untuk diproses tim Seblak Prasmanan GNC."
+        : "Pesanan Anda sedang disiapkan setelah konfirmasi dan bukti bayar masuk di WhatsApp.";
+    }
+
+    if (summaryEl) {
+      const paymentText = order.payment === "Transfer Bank"
+        ? `${order.payment} (${BANK_NAME} ${BANK_REKENING} a.n. ${BANK_HOLDER})`
+        : order.payment;
+      summaryEl.innerHTML = `
+        <div><strong>No. Struk:</strong> ${escapeHtml(order.orderCode)}</div>
+        <div><strong>Nama:</strong> ${escapeHtml(order.name)}</div>
+        <div><strong>Total Tagihan:</strong> ${rupiah(order.total)}</div>
+        <div><strong>Pembayaran:</strong> ${escapeHtml(paymentText)}</div>
+      `;
+    }
+
+    if (descEl) {
+      descEl.textContent = AUTO_DOWNLOAD_PNG_ON_WA
+        ? "WhatsApp sudah dibuka dan file struk PNG telah terunduh. Kirim chat pesanannya (dan bukti bayar bila sudah transfer/QRIS)."
+        : "WhatsApp sudah dibuka. Kirim chat pesanannya dan lampirkan bukti bayar bila sudah transfer/QRIS.";
+    }
+
+    const modal = document.getElementById("thankyou-modal");
+    modal.classList.add("open");
+    modal.scrollTop = 0;
+    modal.querySelector(".modal-card").scrollTop = 0;
+  }
+
+  function resetOrderForNextCustomer() {
+    cart = {};
+    itemNotes = {};
+    pendingOrder = null;
+
+    document.querySelectorAll('input[name="level"]').forEach(r => { r.checked = false; });
+    document.getElementById("cust-name").value = "";
+    document.getElementById("delivery-type").value = "Pickup (Ambil Sendiri)";
+    document.getElementById("cust-address").value = "";
+    document.getElementById("cust-note").value = "";
+    document.getElementById("payment-method").value = "";
+    document.getElementById("copy-toast").textContent = "";
+
+    toggleAddress();
+    togglePayment();
+    renderAll();
+
+    document.getElementById("thankyou-modal").classList.remove("open");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   async function checkoutWA() {
     const orderCheck = collectOrder();
     if (!orderCheck) return;
@@ -1590,9 +1732,11 @@
       downloadReceiptPNG(order);
     }
 
+    const completedOrder = { ...order };
     pendingOrder = null;
     closePreview();
     window.open(`https://wa.me/${NOMOR_WA_TOKO}?text=${encodeURIComponent(msg)}`, "_blank");
+    openThankYouModal(completedOrder);
   }
 
   refreshModalAttachNote("");
