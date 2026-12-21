@@ -294,6 +294,15 @@
       background: #f9fafb; border: 1px solid var(--border); border-radius: 12px;
       padding: 12px; margin: 12px 0 14px; font-size: 0.86rem; line-height: 1.6; text-align: left;
     }
+    .thankyou-actions {
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .btn-wa-fallback {
+      display: none; width: 100%; padding: 11px 16px; border-radius: 12px;
+      border: 1px solid #16a34a; background: #f0fdf4; color: #15803d;
+      font-size: 0.9rem; font-weight: 700; text-decoration: none; text-align: center;
+    }
+    .btn-wa-fallback.visible { display: block; }
     .btn-new-order {
       width: 100%; padding: 12px 16px; border-radius: 12px; border: none;
       background: var(--primary); color: #fff; font-size: 0.95rem; font-weight: 700; cursor: pointer;
@@ -305,7 +314,7 @@
 <header>
   <div>
     <h1>Seblak Prasmanan GNC</h1>
-    <p>Order lebih dari satu porsi dengan Topping Prasmanan, check-out per pesanan</p>
+    <p>Topping Prasmanan • Order per Pesanan</p>
   </div>
   <button type="button" class="sync-badge" id="sync-status" title="Ketuk untuk sinkron ulang stok" onclick="loadFromSheet(false)">Memuat...</button>
 </header>
@@ -536,7 +545,10 @@
       WhatsApp sudah dibuka dan file struk PNG telah terunduh.
     </p>
     <div class="thankyou-summary" id="thankyou-summary"></div>
-    <button type="button" class="btn-new-order" onclick="resetOrderForNextCustomer()">Kembali ke Menu</button>
+    <div class="thankyou-actions">
+      <a class="btn-wa-fallback" id="thankyou-wa-fallback" href="#" target="_blank" rel="noopener">Buka WhatsApp Lagi</a>
+      <button type="button" class="btn-new-order" onclick="resetOrderForNextCustomer()">Kembali ke Menu</button>
+    </div>
   </div>
 </div>
 
@@ -1619,10 +1631,11 @@
     document.getElementById("preview-modal").classList.remove("open");
   }
 
-  function openThankYouModal(order) {
+  function openThankYouModal(order, waUrl = "", popupBlocked = false) {
     const summaryEl = document.getElementById("thankyou-summary");
     const statusEl = document.getElementById("thankyou-status");
     const descEl = document.getElementById("thankyou-desc");
+    const fallbackEl = document.getElementById("thankyou-wa-fallback");
 
     if (statusEl) {
       statusEl.textContent = order.payment === "Tunai / COD"
@@ -1642,10 +1655,25 @@
       `;
     }
 
+    if (fallbackEl) {
+      if (waUrl) {
+        fallbackEl.href = waUrl;
+        fallbackEl.classList.add("visible");
+        fallbackEl.textContent = popupBlocked ? "Buka WhatsApp (Pop-up Diblokir)" : "Buka WhatsApp Lagi";
+      } else {
+        fallbackEl.href = "#";
+        fallbackEl.classList.remove("visible");
+      }
+    }
+
     if (descEl) {
-      descEl.textContent = AUTO_DOWNLOAD_PNG_ON_WA
-        ? "WhatsApp sudah dibuka dan file struk PNG telah terunduh. Kirim chat pesanannya (dan bukti bayar bila sudah transfer/QRIS)."
-        : "WhatsApp sudah dibuka. Kirim chat pesanannya dan lampirkan bukti bayar bila sudah transfer/QRIS.";
+      if (popupBlocked) {
+        descEl.textContent = "File struk PNG sudah diunduh, namun tab WhatsApp diblokir browser. Ketuk tombol Buka WhatsApp di bawah untuk mengirim pesanan.";
+      } else if (AUTO_DOWNLOAD_PNG_ON_WA) {
+        descEl.textContent = "WhatsApp sudah dibuka dan file struk PNG telah terunduh. Kirim chat pesanannya (dan bukti bayar bila sudah transfer/QRIS).";
+      } else {
+        descEl.textContent = "WhatsApp sudah dibuka. Kirim chat pesanannya dan lampirkan bukti bayar bila sudah transfer/QRIS.";
+      }
     }
 
     const modal = document.getElementById("thankyou-modal");
@@ -1658,6 +1686,9 @@
     cart = {};
     itemNotes = {};
     pendingOrder = null;
+    categoryCollapsed.paket = false;
+    categoryCollapsed.topping = true;
+    categoryCollapsed.minuman = false;
 
     document.querySelectorAll('input[name="level"]').forEach(r => { r.checked = false; });
     document.getElementById("cust-name").value = "";
@@ -1666,6 +1697,12 @@
     document.getElementById("cust-note").value = "";
     document.getElementById("payment-method").value = "";
     document.getElementById("copy-toast").textContent = "";
+
+    const fallbackEl = document.getElementById("thankyou-wa-fallback");
+    if (fallbackEl) {
+      fallbackEl.href = "#";
+      fallbackEl.classList.remove("visible");
+    }
 
     toggleAddress();
     togglePayment();
@@ -1733,10 +1770,13 @@
     }
 
     const completedOrder = { ...order };
+    const waUrl = `https://wa.me/${NOMOR_WA_TOKO}?text=${encodeURIComponent(msg)}`;
     pendingOrder = null;
     closePreview();
-    window.open(`https://wa.me/${NOMOR_WA_TOKO}?text=${encodeURIComponent(msg)}`, "_blank");
-    openThankYouModal(completedOrder);
+
+    const waWin = window.open(waUrl, "_blank", "noopener");
+    const popupBlocked = !waWin || waWin.closed;
+    openThankYouModal(completedOrder, waUrl, popupBlocked);
   }
 
   refreshModalAttachNote("");
