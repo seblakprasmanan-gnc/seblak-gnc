@@ -765,20 +765,19 @@
       const allSameLevel = qty > 0 && slotLevels.every(lv => lv && lv === slotLevels[0]);
       const masterLvl = allSameLevel ? slotLevels[0] : "";
 
-      const perSlotHtml = (qty > 1)
-        ? `<div class="slot-levels-wrap">${
-            slotLevels.map((lv, idx) =>
-              `<div class="slot-level-row"><span>Porsi #${idx + 1}:</span><div class="item-level-pills">${
-                LEVEL_OPTIONS.map(opt => `<button type="button" class="item-level-btn ${lv === opt.value ? "active" : ""}" onclick="setItemLevel('${escapeHtml(item.id)}','${escapeHtml(opt.value)}',${idx})">${opt.label}</button>`).join("")
-              }</div></div>`
-            ).join("")
-          }</div>`
-        : "";
-
       const levelHtml = (showLevel && qty > 0 && !item.soldOut)
-        ? `<div class="item-level-box"><div class="item-level-label">${qty > 1 ? "Level Pedas * (semua porsi / atur per porsi)" : "Level Pedas * (wajib untuk paket)"}</div><div class="item-level-pills">${
-            LEVEL_OPTIONS.map(opt => `<button type="button" class="item-level-btn ${masterLvl === opt.value ? "active" : ""}" onclick="setItemLevel('${escapeHtml(item.id)}','${escapeHtml(opt.value)}',null)">${opt.label}</button>`).join("")
-          }</div>${perSlotHtml}</div>`
+        ? (qty > 1
+            ? `<div class="item-level-box"><div class="item-level-label">Level Pedas * (pilih per porsi)</div><div class="slot-levels-wrap" style="margin-top:0;padding-top:0;border-top:none;">${
+                slotLevels.map((lv, idx) =>
+                  `<div class="slot-level-row"><span>Porsi #${idx + 1}:</span><div class="item-level-pills">${
+                    LEVEL_OPTIONS.map(opt => `<button type="button" class="item-level-btn ${lv === opt.value ? "active" : ""}" onclick="setItemLevel('${escapeHtml(item.id)}','${escapeHtml(opt.value)}',${idx})">${opt.label}</button>`).join("")
+                  }</div></div>`
+                ).join("")
+              }</div></div>`
+            : `<div class="item-level-box"><div class="item-level-label">Level Pedas * (wajib untuk paket)</div><div class="item-level-pills">${
+                LEVEL_OPTIONS.map(opt => `<button type="button" class="item-level-btn ${masterLvl === opt.value ? "active" : ""}" onclick="setItemLevel('${escapeHtml(item.id)}','${escapeHtml(opt.value)}',null)">${opt.label}</button>`).join("")
+              }</div></div>`
+          )
         : "";
 
       const savedTarget = toppingTargets[item.id] || "";
