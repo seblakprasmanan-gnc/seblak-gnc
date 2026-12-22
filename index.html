@@ -255,15 +255,8 @@
       padding: 4px 8px; border-radius: 4px; margin-bottom: 4px;
     }
     .preview-item { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; }
-    .preview-item-level {
-      padding-left: 14px;
-      font-size: 0.82rem;
-      color: var(--muted);
-    }
-    .preview-item-level strong {
-      color: var(--text);
-      font-size: 0.84rem;
-    }
+    .preview-item-level { padding-left: 14px; font-size: 0.82rem; color: var(--muted); }
+    .preview-item-level strong { color: var(--text); font-size: 0.84rem; }
     .preview-addon-line {
       display: flex; justify-content: space-between; gap: 10px;
       padding: 2px 0 2px 18px; font-size: 0.8rem; color: var(--muted);
@@ -719,6 +712,15 @@
     return { mode: "unset", slot: null };
   }
 
+  function formatAddonTag(ad, order) {
+    const slots = order.paketSlots || [];
+    if (slots.length < 2 || !ad.targetLabel) return "";
+    const matchCount = slots.filter(s => s.itemId === ad.itemId).length;
+    if (matchCount <= 1) return "";
+    const slotNumMatch = String(ad.targetLabel).match(/#(\d+)$/);
+    return slotNumMatch ? ` (#${slotNumMatch[1]})` : ` (${ad.targetLabel})`;
+  }
+
   function renderAll() {
     renderGroup(items.filter(x => x.category.includes("paket")), "paket-list", { showNote: true, showLevel: true });
     renderGroup(items.filter(x => x.category.includes("topping")), "topping-list", { showNote: false, showLevel: false, showTarget: true });
@@ -913,7 +915,7 @@
       const res = resolveToppingTarget(t.id, slots, targets);
       if (res.mode === "slot" && res.slot) {
         const arr = attachedByItemId.get(res.slot.itemId) || [];
-        arr.push({ ...t, targetLabel: res.slot.label });
+        arr.push({ ...t, itemId: res.slot.itemId, targetLabel: res.slot.label });
         attachedByItemId.set(res.slot.itemId, arr);
       } else {
         sharedToppings.push({ ...t, targetLabel: slots.length >= 2 ? "Umum / Campur" : "" });
@@ -1017,7 +1019,7 @@
 
       const addons = isPaket ? (attachedByItemId.get(it.id) || []) : [];
       const addonRows = addons.map(ad => {
-        const tag = (order.paketSlots || []).length >= 2 && ad.targetLabel ? ` [${ad.targetLabel}]` : "";
+        const tag = formatAddonTag(ad, order);
         const txt = `↳ +${ad.qty}x ${ad.name}${tag}`;
         const priceTxt = rupiah(ad.subtotal);
         mctx.font = `500 ${10.8 * s}px ${sansFont}`;
@@ -1379,8 +1381,8 @@
           : "";
         const addons = attachedByItemId.get(s.id) || [];
         const addonHtml = addons.map(ad => {
-          const tag = (order.paketSlots || []).length >= 2 && ad.targetLabel ? ` (${escapeHtml(ad.targetLabel)})` : "";
-          return `<div class="preview-addon-line"><span>↳ +${escapeHtml(ad.name)} x${ad.qty}${tag}</span><strong>${rupiah(ad.subtotal)}</strong></div>`;
+          const tag = formatAddonTag(ad, order);
+          return `<div class="preview-addon-line"><span>↳ +${escapeHtml(ad.name)} x${ad.qty}${escapeHtml(tag)}</span><strong>${rupiah(ad.subtotal)}</strong></div>`;
         }).join("");
         return (
           `<div class="preview-item"><span>${escapeHtml(s.name)} x${s.qty}</span><strong>${rupiah(s.subtotal)}</strong></div>` +
@@ -1447,7 +1449,7 @@
         const lvlTxt = pkg?.levelDisplay ? `\n   Level: ${pkg.levelDisplay}${pkg.fee > 0 ? ` (+${rupiah(pkg.fee)})` : ""}` : "";
         const addons = attachedByItemId.get(s.id) || [];
         const addonTxt = addons.map(ad => {
-          const tag = (order.paketSlots || []).length >= 2 && ad.targetLabel ? ` [${ad.targetLabel}]` : "";
+          const tag = formatAddonTag(ad, order);
           return `\n   ↳ +${ad.name} x${ad.qty}${tag} = ${rupiah(ad.subtotal)}`;
         }).join("");
         const noteTxt = s.note ? `\n   Catatan: ${s.note}` : "";
