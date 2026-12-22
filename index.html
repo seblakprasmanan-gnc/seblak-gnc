@@ -40,6 +40,14 @@
       border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.04);
     }
     .card.disabled-card { opacity: 0.55; pointer-events: none; }
+    .card.field-error-flash,
+    .form-group.field-error-flash input,
+    .form-group.field-error-flash textarea,
+    .form-group.field-error-flash select {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(200, 30, 30, 0.18);
+      transition: box-shadow 0.25s ease, border-color 0.25s ease;
+    }
     .card-header {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
       margin-bottom: 12px;
@@ -167,7 +175,7 @@
       background: #16a34a; color: #fff; border: none; border-radius: 12px;
       padding: 12px 16px; font-size: 0.92rem; font-weight: 700; cursor: pointer;
     }
-    .btn-preview:disabled { opacity: 0.65; cursor: not-allowed; }
+    .btn-preview:disabled { opacity: 0.6; cursor: not-allowed; }
     .loading-text { font-size: 0.85rem; color: var(--muted); text-align: center; padding: 12px 0; line-height: 1.5; word-break: break-word; }
     .retry-btn {
       margin-top: 8px; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--primary);
@@ -201,6 +209,7 @@
       padding: 4px 8px; border-radius: 4px; margin-bottom: 4px;
     }
     .preview-item { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; }
+    .preview-item-note { font-size: 0.78rem; color: var(--muted); padding: 0 0 6px 8px; }
     .preview-total {
       display: flex; justify-content: space-between; font-size: 1.05rem; font-weight: 800;
       color: var(--primary-dark); margin-bottom: 12px;
@@ -366,10 +375,10 @@
       <div class="bank-rek-row">
         <div>
           <div class="bank-rek-label">No. Rekening (ketuk atau salin)</div>
-          <div class="bank-rek-num" id="mandiri-rek" onclick="copyRekening()">1110025434040</div>
+          <div class="bank-rek-num" id="mandiri-rek" onclick="copyRekening(true)">1110025434040</div>
           <div class="bank-rek-label" style="margin-top:2px;">a.n. <strong id="mandiri-holder">Nadia Zulfita</strong></div>
         </div>
-        <button type="button" class="btn-copy-rek" id="btn-copy-rek" onclick="copyRekening()">Salin No. Rek</button>
+        <button type="button" class="btn-copy-rek" id="btn-copy-rek" onclick="copyRekening(false)">Salin No. Rek</button>
       </div>
       <div class="copy-toast" id="copy-toast" aria-live="polite"></div>
     </div>
@@ -379,7 +388,7 @@
 <div class="sticky-bar">
   <div class="sticky-inner">
     <div><div class="total-label">Total Tagihan</div><div class="total-val" id="total-price">Rp 0</div></div>
-    <button type="button" class="btn-preview" id="btn-preview" onclick="openPreview()">Preview Pesanan</button>
+    <button class="btn-preview" id="btn-preview" onclick="openPreview()">Preview Pesanan</button>
   </div>
 </div>
 
@@ -522,24 +531,7 @@
     return parseCSV(await res.text());
   }
 
-  function buildReceiptUploadUrl(order) {
-    try {
-      const canvas = renderReceiptCanvas(order);
-      const exportCanvas = document.createElement("canvas");
-      const targetW = Math.min(canvas.width, 768);
-      const scale = targetW / canvas.width;
-      exportCanvas.width = Math.round(targetW);
-      exportCanvas.height = Math.round(canvas.height * scale);
-      const ctx = exportCanvas.getContext("2d");
-      ctx.drawImage(canvas, 0, 0, exportCanvas.width, exportCanvas.height);
-      return exportCanvas.toDataURL("image/jpeg", 0.8);
-    } catch (err) {
-      console.warn("Gagal menyiapkan gambar struk untuk upload:", err);
-      return "";
-    }
-  }
-
-  async function logOrderToSheet(order, receiptDataUrl = "") {
+  async function logOrderToSheet(order) {
     const scriptUrl = (APPS_SCRIPT_URL || "").trim();
     if (!scriptUrl) return;
     const payload = JSON.stringify({
@@ -553,20 +545,20 @@
       note: order.note,
       payment: order.payment,
       total: order.total,
-      receiptDataUrl
+      receiptDataUrl: ""
     });
 
     try {
       const req = fetch(scriptUrl, {
         method: "POST",
         mode: "no-cors",
-        keepalive: payload.length < 60000,
+        keepalive: true,
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: payload
       });
       await Promise.race([
         req,
-        new Promise(resolve => setTimeout(resolve, 4500))
+        new Promise(resolve => setTimeout(resolve, 2500))
       ]);
     } catch (err) {
       console.warn("Gagal mencatat pesanan ke Apps Script:", err);
@@ -619,7 +611,7 @@
       const qty = item.soldOut ? 0 : (cart[item.id] || 0);
       const photoHtml = item.photo ? `<img class="item-thumb" src="${escapeHtml(item.photo)}" alt="${escapeHtml(item.name)}" loading="lazy" onerror="this.style.display='none'" />` : "";
       const noteHtml = showNoteInput ? `<input type="text" class="item-note-input" placeholder="Catatan..." value="${escapeHtml(itemNotes[item.id] || "")}" ${item.soldOut ? "disabled" : ""} oninput="itemNotes['${escapeHtml(item.id)}']=this.value" />` : "";
-      return `<div class="item-row ${item.soldOut ? "sold-out" : ""}"><div class="item-left">${photoHtml}<div class="item-info"><div class="item-name">${escapeHtml(item.name)} ${item.soldOut ? '<span class="badge-sold">HABIS</span>' : ""}</div>${item.desc ? `<div class="item-desc">${escapeHtml(item.desc)}</div>` : ""}<div class="item-price">${rupiah(item.price)}</div>${noteHtml}</div></div><div class="qty-box"><button type="button" class="qty-btn" ${item.soldOut ? "disabled" : ""} onclick="changeQty('${escapeHtml(item.id)}',-1)">-</button><span class="qty-val">${qty}</span><button type="button" class="qty-btn" ${item.soldOut ? "disabled" : ""} onclick="changeQty('${escapeHtml(item.id)}',1)">+</button></div></div>`;
+      return `<div class="item-row ${item.soldOut ? "sold-out" : ""}"><div class="item-left">${photoHtml}<div class="item-info"><div class="item-name">${escapeHtml(item.name)} ${item.soldOut ? '<span class="badge-sold">HABIS</span>' : ""}</div>${item.desc ? `<div class="item-desc">${escapeHtml(item.desc)}</div>` : ""}<div class="item-price">${rupiah(item.price)}</div>${noteHtml}</div></div><div class="qty-box"><button class="qty-btn" ${item.soldOut ? "disabled" : ""} onclick="changeQty('${escapeHtml(item.id)}',-1)">-</button><span class="qty-val">${qty}</span><button class="qty-btn" ${item.soldOut ? "disabled" : ""} onclick="changeQty('${escapeHtml(item.id)}',1)">+</button></div></div>`;
     }).join("");
   }
 
@@ -1047,31 +1039,8 @@
   }
 
   async function openPreview() {
-    const initialOrder = collectOrder();
-    if (!initialOrder) return;
-
-    const btn = document.getElementById("btn-preview");
-    const originalText = btn.textContent;
-    btn.disabled = true;
-    btn.textContent = "Mengecek stok...";
-
-    const sync = await loadFromSheet(true);
-
-    btn.disabled = false;
-    btn.textContent = originalText;
-
-    if (sync.newlySoldOut && sync.newlySoldOut.length > 0) {
-      alert(
-        "Stok baru saja berubah! Item berikut sudah habis dan dihapus dari keranjang:\n- " +
-        sync.newlySoldOut.join("\n- ") +
-        "\n\nSilakan cek kembali pesanan Anda."
-      );
-      return;
-    }
-
     const order = collectOrder();
     if (!order) return;
-
     pendingOrder = order;
     document.getElementById("preview-meta").innerHTML =
       `<div><strong>No. Struk:</strong> ${escapeHtml(order.orderCode)}</div><div><strong>Nama:</strong> ${escapeHtml(order.name)}</div><div><strong>Pengambilan:</strong> ${escapeHtml(order.delivery)}</div>${order.delivery.includes("Delivery") ? `<div><strong>Alamat:</strong> ${escapeHtml(order.address)}</div>` : ""}<div><strong>Pembayaran:</strong> ${escapeHtml(order.payment)}</div>`;
@@ -1100,9 +1069,8 @@
     if (!order) return;
     const itemLines = order.selected.map(s => `- ${s.name} x${s.qty} = ${rupiah(s.subtotal)}`).join("\n");
     const msg = `*PESANAN SEBLAK PRASMANAN GNC*\nNo. Struk: ${order.orderCode}\nNama: ${order.name}\nPengambilan: ${order.delivery}\n${order.delivery.includes("Delivery") ? `Alamat: ${order.address}\n` : ""}${order.level ? `Level: ${order.level}\n` : ""}${itemLines}\n*Total: ${rupiah(order.total)}*\nPembayaran: ${order.payment}`;
-    const receiptDataUrl = buildReceiptUploadUrl(order);
     if (AUTO_DOWNLOAD_PNG_ON_WA) downloadReceiptPNG(order);
-    await logOrderToSheet(order, receiptDataUrl);
+    await logOrderToSheet(order);
     const waUrl = `https://wa.me/${NOMOR_WA_TOKO}?text=${encodeURIComponent(msg)}`;
     closePreview();
     const waWin = window.open(waUrl, "_blank", "noopener");
