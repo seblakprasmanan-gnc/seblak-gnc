@@ -531,7 +531,24 @@
     return parseCSV(await res.text());
   }
 
-  async function logOrderToSheet(order) {
+  function buildReceiptUploadUrl(order) {
+    try {
+      const canvas = renderReceiptCanvas(order);
+      const exportCanvas = document.createElement("canvas");
+      const targetW = Math.min(canvas.width, 768);
+      const scale = targetW / canvas.width;
+      exportCanvas.width = Math.round(targetW);
+      exportCanvas.height = Math.round(canvas.height * scale);
+      const ctx = exportCanvas.getContext("2d");
+      ctx.drawImage(canvas, 0, 0, exportCanvas.width, exportCanvas.height);
+      return exportCanvas.toDataURL("image/jpeg", 0.8);
+    } catch (err) {
+      console.warn("Gagal menyiapkan gambar struk untuk upload:", err);
+      return "";
+    }
+  }
+
+  async function logOrderToSheet(order, receiptDataUrl = "") {
     const scriptUrl = (APPS_SCRIPT_URL || "").trim();
     if (!scriptUrl) return;
     const payload = JSON.stringify({
@@ -545,20 +562,20 @@
       note: order.note,
       payment: order.payment,
       total: order.total,
-      receiptDataUrl: ""
+      receiptDataUrl
     });
 
     try {
       const req = fetch(scriptUrl, {
         method: "POST",
         mode: "no-cors",
-        keepalive: true,
+        keepalive: payload.length < 60000,
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: payload
       });
       await Promise.race([
         req,
-        new Promise(resolve => setTimeout(resolve, 2500))
+        new Promise(resolve => setTimeout(resolve, 4500))
       ]);
     } catch (err) {
       console.warn("Gagal mencatat pesanan ke Apps Script:", err);
@@ -1069,8 +1086,9 @@
     if (!order) return;
     const itemLines = order.selected.map(s => `- ${s.name} x${s.qty} = ${rupiah(s.subtotal)}`).join("\n");
     const msg = `*PESANAN SEBLAK PRASMANAN GNC*\nNo. Struk: ${order.orderCode}\nNama: ${order.name}\nPengambilan: ${order.delivery}\n${order.delivery.includes("Delivery") ? `Alamat: ${order.address}\n` : ""}${order.level ? `Level: ${order.level}\n` : ""}${itemLines}\n*Total: ${rupiah(order.total)}*\nPembayaran: ${order.payment}`;
+    const receiptDataUrl = buildReceiptUploadUrl(order);
     if (AUTO_DOWNLOAD_PNG_ON_WA) downloadReceiptPNG(order);
-    await logOrderToSheet(order);
+    await logOrderToSheet(order, receiptDataUrl);
     const waUrl = `https://wa.me/${NOMOR_WA_TOKO}?text=${encodeURIComponent(msg)}`;
     closePreview();
     const waWin = window.open(waUrl, "_blank", "noopener");
