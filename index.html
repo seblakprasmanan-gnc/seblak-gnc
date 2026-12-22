@@ -40,7 +40,11 @@
       background: var(--card); border-radius: 14px; padding: 16px; margin-bottom: 14px;
       border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.04);
     }
-    .card.disabled-card { opacity: 0.55; pointer-events: none; }
+    .level-subcard {
+      margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border);
+    }
+    .level-subcard.disabled-card { opacity: 0.55; pointer-events: none; }
+    .subcard-title { margin: 0 0 10px; font-size: 0.92rem; font-weight: 700; color: var(--primary-dark); }
     .card.field-error-flash,
     .form-group.field-error-flash input,
     .form-group.field-error-flash textarea,
@@ -323,18 +327,18 @@
     <div class="card-body" id="topping-body">
       <div id="topping-list"><div class="loading-text">Memuat topping...</div></div>
       <div class="min-order-info" id="topping-min-info"></div>
-    </div>
-  </div>
 
-  <div class="card disabled-card" id="level-card">
-    <h2 class="card-title">Level Pedas Topping (0 - 3)</h2>
-    <div class="level-grid" onchange="calcTotal()">
-      <div><input type="radio" name="level" id="lvl0" value="Level 0 (Original)" disabled><label for="lvl0">Level 0<br><small>Original</small></label></div>
-      <div><input type="radio" name="level" id="lvl1" value="Level 1 (Sedang)" disabled><label for="lvl1">Level 1<br><small>Sedang</small></label></div>
-      <div><input type="radio" name="level" id="lvl2" value="Level 2 (Pedas)" disabled><label for="lvl2">Level 2<br><small>Pedas</small></label></div>
-      <div><input type="radio" name="level" id="lvl3" value="Level 3 (Extra Pedas)" disabled><label for="lvl3">Level 3<br><small>+Rp 2.000</small></label></div>
+      <div class="level-subcard disabled-card" id="level-card">
+        <h3 class="subcard-title">Level Pedas Topping (0 - 3)</h3>
+        <div class="level-grid" onchange="calcTotal()">
+          <div><input type="radio" name="level" id="lvl0" value="Level 0 (Original)" disabled><label for="lvl0">Level 0<br><small>Original</small></label></div>
+          <div><input type="radio" name="level" id="lvl1" value="Level 1 (Sedang)" disabled><label for="lvl1">Level 1<br><small>Sedang</small></label></div>
+          <div><input type="radio" name="level" id="lvl2" value="Level 2 (Pedas)" disabled><label for="lvl2">Level 2<br><small>Pedas</small></label></div>
+          <div><input type="radio" name="level" id="lvl3" value="Level 3 (Extra Pedas)" disabled><label for="lvl3">Level 3<br><small>+Rp 2.000</small></label></div>
+        </div>
+        <div class="level-hint" id="level-hint">Tidak aktif jika Paket / Menu Utama dipilih. Wajib jika hanya memesan Topping Prasmanan.</div>
+      </div>
     </div>
-    <div class="level-hint" id="level-hint">Wajib jika hanya memesan Topping Prasmanan. Jika Paket / Menu Utama dipilih, bagian ini opsional.</div>
   </div>
 
   <div class="card">
@@ -720,10 +724,15 @@
       }
     }
 
-    const toppingLevelEnabled = toppingTotal > 0;
-    document.querySelectorAll('input[name="level"]').forEach(r => { r.disabled = !toppingLevelEnabled; });
+    const toppingLevelEnabled = toppingTotal > 0 && menuUtamaTotal === 0;
+    const radios = Array.from(document.querySelectorAll('input[name="level"]'));
+    if (!toppingLevelEnabled) {
+      radios.forEach(r => { r.checked = false; r.disabled = true; });
+    } else {
+      radios.forEach(r => { r.disabled = false; });
+    }
     document.getElementById("level-card")?.classList.toggle("disabled-card", !toppingLevelEnabled);
-    const levelEl = document.querySelector('input[name="level"]:checked');
+    const levelEl = toppingLevelEnabled ? document.querySelector('input[name="level"]:checked') : null;
     const toppingLevelVal = toppingLevelEnabled && levelEl ? levelEl.value : "";
     const toppingLevelFee = (toppingLevelEnabled && String(toppingLevelVal).includes("Level 3")) ? LEVEL3_FEE : 0;
 
