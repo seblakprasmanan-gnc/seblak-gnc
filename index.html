@@ -46,11 +46,13 @@
     .level-subcard.disabled-card { opacity: 0.55; pointer-events: none; }
     .subcard-title { margin: 0 0 10px; font-size: 0.92rem; font-weight: 700; color: var(--primary-dark); }
     .card.field-error-flash,
+    .level-subcard.field-error-flash,
+    .item-level-box.field-error-flash,
     .form-group.field-error-flash input,
     .form-group.field-error-flash textarea,
     .form-group.field-error-flash select {
       border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(200, 30, 30, 0.18);
+      box-shadow: 0 0 0 3px rgba(200, 30, 30, 0.22);
       transition: box-shadow 0.25s ease, border-color 0.25s ease;
     }
     .card-header {
@@ -1197,33 +1199,78 @@
     }
   }
 
+  function focusMissingField(targetEl, message, categoryKey = "") {
+    if (categoryKey && categoryCollapsed[categoryKey]) {
+      categoryCollapsed[categoryKey] = false;
+      updateAllCategoryToggles();
+    }
+    const flashEl = targetEl?.closest?.(".item-level-box, .level-subcard, .form-group, .card") || targetEl;
+    if (flashEl) {
+      flashEl.classList.remove("field-error-flash");
+      void flashEl.offsetWidth;
+      flashEl.classList.add("field-error-flash");
+      setTimeout(() => flashEl.classList.remove("field-error-flash"), 1600);
+      requestAnimationFrame(() => {
+        flashEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    }
+    if (targetEl && typeof targetEl.focus === "function" && targetEl.tagName !== "DIV") {
+      setTimeout(() => targetEl.focus({ preventScroll: true }), 260);
+    }
+    alert(message);
+  }
+
   function collectOrder() {
     const calc = calcTotal();
-    if (calc.itemsTotal <= 0) { alert("Pilih minimal 1 item yang tersedia."); return null; }
+    if (calc.itemsTotal <= 0) {
+      focusMissingField(document.getElementById("paket-list"), "Pilih minimal 1 item yang tersedia.", "paket");
+      return null;
+    }
     for (const p of calc.paketEntries) {
       if (!p.level) {
-        alert(`Pilih level pedas untuk ${p.name}.`);
+        const row = Array.from(document.querySelectorAll("#paket-list .item-row")).find(el =>
+          el.querySelector(".item-name")?.textContent?.includes(p.name)
+        );
+        focusMissingField(row?.querySelector(".item-level-box") || document.getElementById("paket-list"), `Pilih level pedas untuk ${p.name}.`, "paket");
         return null;
       }
     }
     if (calc.menuUtamaTotal === 0 && calc.toppingTotal > 0 && !calc.toppingLevelVal) {
-      alert("Pilih level pedas untuk Topping Prasmanan.");
+      focusMissingField(document.getElementById("level-card"), "Pilih level pedas untuk Topping Prasmanan.", "topping");
       return null;
     }
-    const name = document.getElementById("cust-name").value.trim();
-    if (!name) { alert("Isi nama pemesan."); return null; }
-    const delivery = document.getElementById("delivery-type").value;
-    if (!delivery) { alert("Pilih metode pengambilan terlebih dahulu."); return null; }
-    const address = document.getElementById("cust-address").value.trim();
-    if (delivery.includes("Delivery") && !address) { alert("Isi alamat pengiriman."); return null; }
+    const nameInput = document.getElementById("cust-name");
+    const name = nameInput.value.trim();
+    if (!name) {
+      focusMissingField(nameInput, "Isi nama pemesan.");
+      return null;
+    }
+    const deliverySelect = document.getElementById("delivery-type");
+    const delivery = deliverySelect.value;
+    if (!delivery) {
+      focusMissingField(deliverySelect, "Pilih metode pengambilan terlebih dahulu.");
+      return null;
+    }
+    const addressInput = document.getElementById("cust-address");
+    const address = addressInput.value.trim();
+    if (delivery.includes("Delivery") && !address) {
+      focusMissingField(addressInput, "Isi alamat pengiriman.");
+      return null;
+    }
     if (calc.menuUtamaTotal === 0 && calc.toppingTotal > 0 && calc.toppingTotal < getToppingOnlyMin(delivery)) {
-      alert(`Minimal topping ${rupiah(getToppingOnlyMin(delivery))}.`); return null;
+      focusMissingField(document.getElementById("topping-list"), `Minimal topping ${rupiah(getToppingOnlyMin(delivery))}.`, "topping");
+      return null;
     }
     if (delivery.includes("Luar Perum GNC") && calc.total < MIN_ORDER_LUAR_GNC) {
-      alert(`Minimal belanja ${rupiah(MIN_ORDER_LUAR_GNC)} untuk luar GNC.`); return null;
+      focusMissingField(deliverySelect, `Minimal belanja ${rupiah(MIN_ORDER_LUAR_GNC)} untuk luar GNC.`);
+      return null;
     }
-    const payment = document.getElementById("payment-method").value;
-    if (!payment) { alert("Pilih metode pembayaran terlebih dahulu."); return null; }
+    const paymentSelect = document.getElementById("payment-method");
+    const payment = paymentSelect.value;
+    if (!payment) {
+      focusMissingField(paymentSelect, "Pilih metode pembayaran terlebih dahulu.");
+      return null;
+    }
     const selected = items.filter(it => !it.soldOut && cart[it.id] > 0).map(it => ({
       id: it.id, category: it.category, name: it.name, qty: cart[it.id], subtotal: it.price * cart[it.id], note: (itemNotes[it.id] || "").trim()
     }));
