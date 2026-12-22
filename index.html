@@ -31,7 +31,7 @@
     header p { margin: 2px 0 0; font-size: 0.78rem; opacity: 0.92; }
     .sync-badge {
       background: rgba(255,255,255,0.2); padding: 4px 10px;
-      border-radius: 999px; font-size: 0.72rem; font-weight: 600; white-space: nowrap;
+      border-radius: 999px; font-size: 0.72rem; font-weight: 700; white-space: nowrap;
       border: 1px solid rgba(255,255,255,0.25); color: #fff; cursor: pointer;
     }
 
@@ -327,7 +327,7 @@
     <h1>Seblak Prasmanan GNC</h1>
     <p>Buka s.d 22.00 WIB | Pesan • Proses • Antar</p>
   </div>
-  <button type="button" class="sync-badge" id="sync-status" title="Ketuk untuk sinkron ulang stok" onclick="loadFromSheet(false)">Memuat...</button>
+  <button type="button" class="sync-badge" id="sync-status" style="display:none;" title="Ketuk untuk sinkron ulang stok" onclick="loadFromSheet(false)"></button>
 </header>
 
 <div class="container">
@@ -644,9 +644,15 @@
     }
   }
 
-  async function loadFromSheet(silent = false) {
+  function updateSoldOutBadge(text, show) {
     const badge = document.getElementById("sync-status");
-    if (!silent) badge.textContent = "Memuat...";
+    if (!badge) return;
+    badge.textContent = text || "";
+    badge.style.display = show ? "" : "none";
+  }
+
+  async function loadFromSheet(silent = false) {
+    if (!silent) updateSoldOutBadge("...", true);
     try {
       const nextItems = rowsToItems(await fetchMenuRows());
       const nextCart = {}, nextNotes = {}, nextLevels = {}, nextLvl3Qty = {}, nextTargets = {}, newlySoldOut = [];
@@ -667,12 +673,15 @@
       }
       items = nextItems; cart = nextCart; itemNotes = nextNotes; itemLevels = nextLevels; itemLevel3Qty = nextLvl3Qty; toppingTargets = nextTargets;
       const soldCount = items.filter(it => it.soldOut).length;
-      const jam = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-      badge.textContent = soldCount > 0 ? `Cek Stok • ${soldCount} Habis` : `Cek Stok (${jam})`;
+      if (soldCount > 0) {
+        updateSoldOutBadge(`${soldCount} Habis`, true);
+      } else {
+        updateSoldOutBadge("", false);
+      }
       renderAll();
       return { ok: true, newlySoldOut };
     } catch (err) {
-      badge.textContent = "Gagal Sinkron";
+      updateSoldOutBadge("!", true);
       if (!silent) {
         document.getElementById("paket-list").innerHTML =
           `<div class="loading-text">Gagal memuat menu (${escapeHtml(err.message)}).<br>` +
