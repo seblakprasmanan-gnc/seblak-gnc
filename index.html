@@ -254,9 +254,12 @@
     .preview-item { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; }
     .preview-item-level { padding-left: 14px; font-size: 0.82rem; color: var(--muted); }
     .preview-item-level strong { color: var(--text); font-size: 0.84rem; }
+    .preview-slot-title {
+      padding: 6px 0 2px 12px; font-size: 0.82rem; font-weight: 700; color: var(--text);
+    }
     .preview-addon-line {
       display: flex; justify-content: space-between; gap: 10px;
-      padding: 2px 0 2px 18px; font-size: 0.8rem; color: var(--muted);
+      padding: 2px 0 2px 22px; font-size: 0.8rem; color: var(--muted);
     }
     .preview-addon-line strong { color: var(--text); font-weight: 600; }
     .preview-item-note { font-size: 0.78rem; color: var(--muted); padding: 0 0 6px 8px; }
@@ -696,10 +699,10 @@
       const qty = cart[it.id] || 0;
       if (qty <= 0) continue;
       if (qty === 1) {
-        slots.push({ key: `${it.id}#1`, itemId: it.id, label: it.name });
+        slots.push({ key: `${it.id}#1`, index: 0, itemId: it.id, label: it.name });
       } else {
         for (let i = 1; i <= qty; i++) {
-          slots.push({ key: `${it.id}#${i}`, itemId: it.id, label: `${it.name} #${i}` });
+          slots.push({ key: `${it.id}#${i}`, index: i - 1, itemId: it.id, label: `${it.name} #${i}` });
         }
       }
     }
@@ -714,15 +717,6 @@
     const found = slots.find(s => s.key === saved);
     if (found) return { mode: "slot", slot: found };
     return { mode: "unset", slot: null };
-  }
-
-  function formatAddonTag(ad, order) {
-    const slots = order.paketSlots || [];
-    if (slots.length < 2 || !ad.targetLabel) return "";
-    const matchCount = slots.filter(s => s.itemId === ad.itemId).length;
-    if (matchCount <= 1) return "";
-    const slotNumMatch = String(ad.targetLabel).match(/#(\d+)$/);
-    return slotNumMatch ? ` (#${slotNumMatch[1]})` : ` (${ad.targetLabel})`;
   }
 
   function buildPaketLevelLines(pkg) {
@@ -947,19 +941,24 @@
     const lain = selected.filter(s => !known.has(s.id));
 
     const attachedByItemId = new Map();
+    const attachedBySlotKey = new Map();
     const sharedToppings = [];
     for (const t of toppings) {
       const res = resolveToppingTarget(t.id, slots, targets);
       if (res.mode === "slot" && res.slot) {
-        const arr = attachedByItemId.get(res.slot.itemId) || [];
-        arr.push({ ...t, itemId: res.slot.itemId, targetLabel: res.slot.label });
-        attachedByItemId.set(res.slot.itemId, arr);
+        const slotArr = attachedBySlotKey.get(res.slot.key) || [];
+        slotArr.push({ ...t, itemId: res.slot.itemId, slotKey: res.slot.key, targetLabel: res.slot.label });
+        attachedBySlotKey.set(res.slot.key, slotArr);
+
+        const itemArr = attachedByItemId.get(res.slot.itemId) || [];
+        itemArr.push({ ...t, itemId: res.slot.itemId, slotKey: res.slot.key, targetLabel: res.slot.label });
+        attachedByItemId.set(res.slot.itemId, itemArr);
       } else {
         sharedToppings.push({ ...t, targetLabel: slots.length >= 2 ? "Umum / Campur" : "" });
       }
     }
 
-    return { paket, attachedByItemId, sharedToppings, minuman, lain };
+    return { paket, attachedByItemId, attachedBySlotKey, sharedToppings, minuman, lain };
   }
 
   function buildToppingLevelRows(order) {
@@ -1034,7 +1033,7 @@
 
     const selected = order.selected || [];
     const totalQty = selected.reduce((acc, it) => acc + Number(it.qty || 0), 0);
-    const { paket, attachedByItemId, sharedToppings, minuman, lain } = partitionOrderItems(order);
+    const { paket, attachedByItemId, attachedBySlotKey, sharedToppings, minuman, lain } = partitionOrderItems(order);
     const paketMap = new Map((order.paketEntries || []).map(p => [p.itemId, p]));
 
     const buildRowsForItems = (list, isPaket) => list.map(it => {
@@ -1045,30 +1044,53 @@
       const leftLines = wrapReceiptLines_(mctx, leftTxt, Math.max(80 * s, contentW - rightW));
 
       const pkg = isPaket ? paketMap.get(it.id) : null;
-      const levelRows = isPaket
-        ? buildPaketLevelLines(pkg).map(lr => {
-            mctx.font = `600 ${11 * s}px ${sansFont}`;
-            const rw = lr.priceTxt ? mctx.measureText(lr.priceTxt).width + 12 * s : 0;
-            return {
-              lines: wrapReceiptLines_(mctx, lr.label, Math.max(80 * s, contentW - 14 * s - rw)),
-              priceTxt: lr.priceTxt
-            };
-          })
-        : [];
+      const slotBlocks = [];
+      let levelRows = [];
+      let addonRows = [];
 
-      const addons = isPaket ? (attachedByItemId.get(it.id) || []) : [];
-      const addonRows = addons.map(ad => {
-        const tag = formatAddonTag(ad, order);
-        const txt = `↳ +${ad.qty}x ${ad.name}${tag}`;
-        const priceTxt = rupiah(ad.subtotal);
-        mctx.font = `500 ${10.8 * s}px ${sansFont}`;
-        const rw = mctx.measureText(priceTxt).width + 10 * s;
-        return { lines: wrapReceiptLines_(mctx, txt, Math.max(80 * s, contentW - 14 * s - rw)), priceTxt };
-      });
+      if (isPaket && it.qty > 1 && pkg) {
+        const slots = Array.isArray(pkg.slotLevels) ? pkg.slotLevels : [];
+        slots.forEach((lv, idx) => {
+          const slotKey = `${it.id}#${idx + 1}`;
+          const fee = String(lv).includes("Level 3") ? LEVEL3_FEE : 0;
+          const feeTxt = fee > 0 ? rupiah(fee) : "";
+          mctx.font = `600 ${11 * s}px ${sansFont}`;
+          const rw = feeTxt ? mctx.measureText(feeTxt).width + 12 * s : 0;
+          const slotLines = wrapReceiptLines_(mctx, `Porsi #${idx + 1}: ${lv || "-"}`, Math.max(80 * s, contentW - 14 * s - rw));
+
+          const slotAddons = (attachedBySlotKey.get(slotKey) || []).map(ad => {
+            const txt = `↳ +${ad.qty}x ${ad.name}`;
+            const priceTxt = rupiah(ad.subtotal);
+            mctx.font = `500 ${10.8 * s}px ${sansFont}`;
+            const arw = mctx.measureText(priceTxt).width + 10 * s;
+            return { lines: wrapReceiptLines_(mctx, txt, Math.max(80 * s, contentW - 22 * s - arw)), priceTxt };
+          });
+          slotBlocks.push({ slotLines, feeTxt, slotAddons });
+        });
+      } else {
+        levelRows = isPaket
+          ? buildPaketLevelLines(pkg).map(lr => {
+              mctx.font = `600 ${11 * s}px ${sansFont}`;
+              const rw = lr.priceTxt ? mctx.measureText(lr.priceTxt).width + 12 * s : 0;
+              return {
+                lines: wrapReceiptLines_(mctx, lr.label, Math.max(80 * s, contentW - 14 * s - rw)),
+                priceTxt: lr.priceTxt
+              };
+            })
+          : [];
+        const addons = isPaket ? (attachedByItemId.get(it.id) || []) : [];
+        addonRows = addons.map(ad => {
+          const txt = `↳ +${ad.qty}x ${ad.name}`;
+          const priceTxt = rupiah(ad.subtotal);
+          mctx.font = `500 ${10.8 * s}px ${sansFont}`;
+          const rw = mctx.measureText(priceTxt).width + 10 * s;
+          return { lines: wrapReceiptLines_(mctx, txt, Math.max(80 * s, contentW - 14 * s - rw)), priceTxt };
+        });
+      }
 
       mctx.font = `500 ${11 * s}px ${sansFont}`;
       const noteLines = it.note ? wrapReceiptLines_(mctx, `  * ${it.note}`, contentW - 8 * s) : [];
-      return { leftLines, rightTxt, levelRows, addonRows, noteLines };
+      return { leftLines, rightTxt, slotBlocks, levelRows, addonRows, noteLines };
     });
 
     const groupBlocks = [
@@ -1108,6 +1130,10 @@
       h += 20 * s;
       for (const r of g.rows) {
         h += r.leftLines.length * 18 * s + 2 * s;
+        for (const sb of r.slotBlocks) {
+          h += sb.slotLines.length * 16 * s + 2 * s;
+          for (const ad of sb.slotAddons) h += ad.lines.length * 15 * s + 2 * s;
+        }
         for (const lr of r.levelRows) h += lr.lines.length * 16 * s + 2 * s;
         for (const ad of r.addonRows) h += ad.lines.length * 15 * s + 2 * s;
         if (r.noteLines.length) h += r.noteLines.length * 15 * s + 2 * s;
@@ -1180,6 +1206,29 @@
           if (idx === 0) { ctx.textAlign = "right"; ctx.fillText(r.rightTxt, width - padX, ly); ctx.textAlign = "left"; }
         });
         y += r.leftLines.length * 18 * s + 2 * s;
+
+        for (const sb of r.slotBlocks) {
+          ctx.fillStyle = "#444444"; ctx.font = `600 ${11 * s}px ${sansFont}`;
+          sb.slotLines.forEach((sl, idx) => {
+            const ly = y + 12 * s + idx * 16 * s;
+            ctx.fillText(sl, padX + 12 * s, ly);
+            if (idx === 0 && sb.feeTxt) {
+              ctx.fillStyle = "#000000"; ctx.textAlign = "right"; ctx.fillText(sb.feeTxt, width - padX, ly);
+              ctx.textAlign = "left"; ctx.fillStyle = "#444444";
+            }
+          });
+          y += sb.slotLines.length * 16 * s + 2 * s;
+
+          for (const ad of sb.slotAddons) {
+            ctx.fillStyle = "#555555"; ctx.font = `500 ${10.8 * s}px ${sansFont}`;
+            ad.lines.forEach((al, idx) => {
+              const ly = y + 11.5 * s + idx * 15 * s;
+              ctx.fillText(al, padX + 22 * s, ly);
+              if (idx === 0) { ctx.textAlign = "right"; ctx.fillText(ad.priceTxt, width - padX, ly); ctx.textAlign = "left"; }
+            });
+            y += ad.lines.length * 15 * s + 2 * s;
+          }
+        }
 
         for (const lr of r.levelRows) {
           ctx.fillStyle = "#555555"; ctx.font = `600 ${11 * s}px ${sansFont}`;
@@ -1410,24 +1459,42 @@
       (order.note ? `<div><strong>Catatan:</strong> ${escapeHtml(order.note)}</div>` : "");
 
     const paketMap = new Map((order.paketEntries || []).map(p => [p.itemId, p]));
-    const { paket, attachedByItemId, sharedToppings, minuman, lain } = partitionOrderItems(order);
+    const { paket, attachedByItemId, attachedBySlotKey, sharedToppings, minuman, lain } = partitionOrderItems(order);
     const sections = [];
 
     if (paket.length) {
       const rowsHtml = paket.map(s => {
         const pkg = paketMap.get(s.id);
-        const levelRowsHtml = buildPaketLevelLines(pkg).map(lr =>
-          `<div class="preview-item preview-item-level"><span>${escapeHtml(lr.label)}</span>${lr.priceTxt ? `<strong>${escapeHtml(lr.priceTxt)}</strong>` : ""}</div>`
-        ).join("");
-        const addons = attachedByItemId.get(s.id) || [];
-        const addonHtml = addons.map(ad => {
-          const tag = formatAddonTag(ad, order);
-          return `<div class="preview-addon-line"><span>↳ +${escapeHtml(ad.name)} x${ad.qty}${escapeHtml(tag)}</span><strong>${rupiah(ad.subtotal)}</strong></div>`;
-        }).join("");
+        let detailHtml = "";
+
+        if (s.qty > 1 && pkg) {
+          const slots = Array.isArray(pkg.slotLevels) ? pkg.slotLevels : [];
+          detailHtml = slots.map((lv, idx) => {
+            const slotKey = `${s.id}#${idx + 1}`;
+            const fee = String(lv).includes("Level 3") ? LEVEL3_FEE : 0;
+            const addons = attachedBySlotKey.get(slotKey) || [];
+            const addonHtml = addons.map(ad =>
+              `<div class="preview-addon-line"><span>↳ +${escapeHtml(ad.name)} x${ad.qty}</span><strong>${rupiah(ad.subtotal)}</strong></div>`
+            ).join("");
+            return (
+              `<div class="preview-item preview-slot-title"><span>Porsi #${idx + 1} (${escapeHtml(lv || "-")})</span>${fee > 0 ? `<strong>${rupiah(fee)}</strong>` : ""}</div>` +
+              addonHtml
+            );
+          }).join("");
+        } else {
+          const levelRowsHtml = buildPaketLevelLines(pkg).map(lr =>
+            `<div class="preview-item preview-item-level"><span>${escapeHtml(lr.label)}</span>${lr.priceTxt ? `<strong>${escapeHtml(lr.priceTxt)}</strong>` : ""}</div>`
+          ).join("");
+          const addons = attachedByItemId.get(s.id) || [];
+          const addonHtml = addons.map(ad =>
+            `<div class="preview-addon-line"><span>↳ +${escapeHtml(ad.name)} x${ad.qty}</span><strong>${rupiah(ad.subtotal)}</strong></div>`
+          ).join("");
+          detailHtml = levelRowsHtml + addonHtml;
+        }
+
         return (
           `<div class="preview-item"><span>${escapeHtml(s.name)} x${s.qty}</span><strong>${rupiah(s.subtotal)}</strong></div>` +
-          levelRowsHtml +
-          addonHtml +
+          detailHtml +
           (s.note ? `<div class="preview-item-note">Catatan: ${escapeHtml(s.note)}</div>` : "")
         );
       }).join("");
@@ -1480,22 +1547,34 @@
     if (!order) return;
     const sep = "────────────────────";
     const paketMap = new Map((order.paketEntries || []).map(p => [p.itemId, p]));
-    const { paket, attachedByItemId, sharedToppings, minuman, lain } = partitionOrderItems(order);
+    const { paket, attachedByItemId, attachedBySlotKey, sharedToppings, minuman, lain } = partitionOrderItems(order);
     const blocks = [];
 
     if (paket.length) {
       const lines = paket.map(s => {
         const pkg = paketMap.get(s.id);
-        const lvlTxt = buildPaketLevelLines(pkg).map(lr =>
-          `\n   ${lr.label}${lr.fee > 0 ? ` (+${rupiah(lr.fee)})` : ""}`
-        ).join("");
-        const addons = attachedByItemId.get(s.id) || [];
-        const addonTxt = addons.map(ad => {
-          const tag = formatAddonTag(ad, order);
-          return `\n   ↳ +${ad.name} x${ad.qty}${tag} = ${rupiah(ad.subtotal)}`;
-        }).join("");
+        let detailTxt = "";
+        if (s.qty > 1 && pkg) {
+          const slots = Array.isArray(pkg.slotLevels) ? pkg.slotLevels : [];
+          detailTxt = slots.map((lv, idx) => {
+            const slotKey = `${s.id}#${idx + 1}`;
+            const fee = String(lv).includes("Level 3") ? LEVEL3_FEE : 0;
+            const addons = (attachedBySlotKey.get(slotKey) || []).map(ad =>
+              `\n      ↳ +${ad.name} x${ad.qty} = ${rupiah(ad.subtotal)}`
+            ).join("");
+            return `\n   • Porsi #${idx + 1}: ${lv || "-"}${fee > 0 ? ` (+${rupiah(fee)})` : ""}${addons}`;
+          }).join("");
+        } else {
+          const lvlTxt = buildPaketLevelLines(pkg).map(lr =>
+            `\n   ${lr.label}${lr.fee > 0 ? ` (+${rupiah(lr.fee)})` : ""}`
+          ).join("");
+          const addons = (attachedByItemId.get(s.id) || []).map(ad =>
+            `\n   ↳ +${ad.name} x${ad.qty} = ${rupiah(ad.subtotal)}`
+          ).join("");
+          detailTxt = lvlTxt + addons;
+        }
         const noteTxt = s.note ? `\n   Catatan: ${s.note}` : "";
-        return `• ${s.name} x${s.qty} = ${rupiah(s.subtotal)}${lvlTxt}${addonTxt}${noteTxt}`;
+        return `• ${s.name} x${s.qty} = ${rupiah(s.subtotal)}${detailTxt}${noteTxt}`;
       }).join("\n");
       blocks.push(`[MENU UTAMA]\n${lines}`);
     }
