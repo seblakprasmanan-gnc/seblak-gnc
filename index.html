@@ -101,6 +101,20 @@
     }
     .item-note-input:focus { outline: none; border-color: var(--primary); background: #fff; }
     .item-note-input::placeholder, #cust-note::placeholder { font-style: italic; color: var(--muted); }
+
+    .item-level-box {
+      margin-top: 8px; padding: 8px 10px; border-radius: 8px;
+      background: #fff5f5; border: 1px solid #fecaca;
+    }
+    .item-level-label { font-size: 0.76rem; font-weight: 700; color: var(--primary-dark); margin-bottom: 6px; }
+    .item-level-pills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .item-level-btn {
+      padding: 6px 4px; border-radius: 7px; border: 1px solid var(--border);
+      background: #fff; color: var(--text); font-size: 0.76rem; font-weight: 700; cursor: pointer;
+    }
+    .item-level-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .item-level-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
     .badge-sold {
       background: var(--danger-bg); color: var(--danger-text);
       font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 999px;
@@ -211,6 +225,17 @@
     }
     .preview-item { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; }
     .preview-item-note { font-size: 0.78rem; color: var(--muted); padding: 0 0 6px 8px; }
+    .preview-level-section {
+      margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border);
+    }
+    .preview-level-title {
+      font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px;
+      color: var(--text); margin-bottom: 4px;
+    }
+    .preview-level-row {
+      display: flex; justify-content: space-between; gap: 10px; padding: 3px 0 3px 10px;
+      font-size: 0.85rem;
+    }
     .preview-total {
       display: flex; justify-content: space-between; font-size: 1.05rem; font-weight: 800;
       color: var(--primary-dark); margin-bottom: 12px;
@@ -292,14 +317,14 @@
   </div>
 
   <div class="card disabled-card" id="level-card">
-    <h2 class="card-title">Level Pedas (0 - 3) *</h2>
+    <h2 class="card-title">Level Pedas Topping (0 - 3) *</h2>
     <div class="level-grid" onchange="calcTotal()">
       <div><input type="radio" name="level" id="lvl0" value="Level 0 (Original)" disabled><label for="lvl0">Level 0<br><small>Original</small></label></div>
       <div><input type="radio" name="level" id="lvl1" value="Level 1 (Sedang)" disabled><label for="lvl1">Level 1<br><small>Sedang</small></label></div>
       <div><input type="radio" name="level" id="lvl2" value="Level 2 (Pedas)" disabled><label for="lvl2">Level 2<br><small>Pedas</small></label></div>
       <div><input type="radio" name="level" id="lvl3" value="Level 3 (Extra Pedas)" disabled><label for="lvl3">Level 3<br><small>+Rp 2.000</small></label></div>
     </div>
-    <div class="level-hint" id="level-hint">Pilih Menu Utama atau Topping Prasmanan untuk menerapkan Level Pedas.</div>
+    <div class="level-hint" id="level-hint">Untuk Paket / Menu Utama, pilih level pedas langsung di tiap paket yang dipilih. Bagian ini berlaku jika memesan Topping Prasmanan.</div>
   </div>
 
   <div class="card">
@@ -440,7 +465,14 @@
   const RECEIPT_CARD_BASE_PX = 384;
   const RECEIPT_SCALE = 3;
 
-  let items = [], cart = {}, itemNotes = {}, pendingOrder = null;
+  const LEVEL_OPTIONS = [
+    { value: "Level 0 (Original)", label: "Lvl 0" },
+    { value: "Level 1 (Sedang)", label: "Lvl 1" },
+    { value: "Level 2 (Pedas)", label: "Lvl 2" },
+    { value: "Level 3 (Extra Pedas)", label: "Lvl 3" }
+  ];
+
+  let items = [], cart = {}, itemNotes = {}, itemLevels = {}, pendingOrder = null;
   const categoryCollapsed = { paket: false, topping: false, minuman: false };
   const CATEGORY_META = {
     paket: { label: "Paket / Menu Utama", match: cat => cat.includes("paket") },
@@ -541,7 +573,7 @@
       name: order.name,
       delivery: order.delivery,
       address: order.address,
-      level: order.level,
+      level: order.levelSummary,
       selected: order.selected,
       note: order.note,
       payment: order.payment,
@@ -571,16 +603,19 @@
     if (!silent) badge.textContent = "Memuat...";
     try {
       const nextItems = rowsToItems(await fetchMenuRows());
-      const nextCart = {}, nextNotes = {}, newlySoldOut = [];
+      const nextCart = {}, nextNotes = {}, nextLevels = {}, newlySoldOut = [];
       for (const oldItem of items) {
-        const oldQty = cart[oldItem.id] || 0, oldNote = itemNotes[oldItem.id] || "";
+        const oldQty = cart[oldItem.id] || 0;
+        const oldNote = itemNotes[oldItem.id] || "";
+        const oldLevel = itemLevels[oldItem.id] || "";
         const match = nextItems.find(n => n.id === oldItem.id || normalizeName(n.name) === normalizeName(oldItem.name));
         if (match) {
           if (oldNote) nextNotes[match.id] = oldNote;
+          if (oldLevel) nextLevels[match.id] = oldLevel;
           if (oldQty > 0) (match.soldOut ? newlySoldOut : (nextCart[match.id] = oldQty));
         } else if (oldQty > 0) newlySoldOut.push(oldItem.name);
       }
-      items = nextItems; cart = nextCart; itemNotes = nextNotes;
+      items = nextItems; cart = nextCart; itemNotes = nextNotes; itemLevels = nextLevels;
       const soldCount = items.filter(it => it.soldOut).length;
       const jam = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
       badge.textContent = soldCount > 0 ? `Cek Stok • ${soldCount} Habis` : `Cek Stok (${jam})`;
@@ -599,24 +634,42 @@
   }
 
   function renderAll() {
-    renderGroup(items.filter(x => x.category.includes("paket")), "paket-list", true);
-    renderGroup(items.filter(x => x.category.includes("topping")), "topping-list", false);
-    renderGroup(items.filter(x => x.category.includes("minuman")), "minuman-list", false);
+    renderGroup(items.filter(x => x.category.includes("paket")), "paket-list", { showNote: true, showLevel: true });
+    renderGroup(items.filter(x => x.category.includes("topping")), "topping-list", { showNote: false, showLevel: false });
+    renderGroup(items.filter(x => x.category.includes("minuman")), "minuman-list", { showNote: false, showLevel: false });
     calcTotal();
   }
 
-  function renderGroup(list, targetId, showNoteInput) {
+  function renderGroup(list, targetId, opts = {}) {
+    const { showNote = false, showLevel = false } = opts;
     const el = document.getElementById(targetId);
     if (!list.length) { el.innerHTML = '<div class="loading-text">Belum ada item di kategori ini.</div>'; return; }
     el.innerHTML = list.map(item => {
       const qty = item.soldOut ? 0 : (cart[item.id] || 0);
       const photoHtml = item.photo ? `<img class="item-thumb" src="${escapeHtml(item.photo)}" alt="${escapeHtml(item.name)}" loading="lazy" onerror="this.style.display='none'" />` : "";
-      const noteHtml = showNoteInput ? `<input type="text" class="item-note-input" placeholder="Catatan..." value="${escapeHtml(itemNotes[item.id] || "")}" ${item.soldOut ? "disabled" : ""} oninput="itemNotes['${escapeHtml(item.id)}']=this.value" />` : "";
-      return `<div class="item-row ${item.soldOut ? "sold-out" : ""}"><div class="item-left">${photoHtml}<div class="item-info"><div class="item-name">${escapeHtml(item.name)} ${item.soldOut ? '<span class="badge-sold">HABIS</span>' : ""}</div>${item.desc ? `<div class="item-desc">${escapeHtml(item.desc)}</div>` : ""}<div class="item-price">${rupiah(item.price)}</div>${noteHtml}</div></div><div class="qty-box"><button type="button" class="qty-btn" ${item.soldOut ? "disabled" : ""} onclick="changeQty('${escapeHtml(item.id)}',-1)">-</button><span class="qty-val">${qty}</span><button type="button" class="qty-btn" ${item.soldOut ? "disabled" : ""} onclick="changeQty('${escapeHtml(item.id)}',1)">+</button></div></div>`;
+      const noteHtml = showNote ? `<input type="text" class="item-note-input" placeholder="Catatan..." value="${escapeHtml(itemNotes[item.id] || "")}" ${item.soldOut ? "disabled" : ""} oninput="itemNotes['${escapeHtml(item.id)}']=this.value" />` : "";
+      const currentLvl = itemLevels[item.id] || "";
+      const levelHtml = (showLevel && qty > 0 && !item.soldOut)
+        ? `<div class="item-level-box"><div class="item-level-label">Level Pedas * (wajib untuk paket)</div><div class="item-level-pills">${
+            LEVEL_OPTIONS.map(opt => `<button type="button" class="item-level-btn ${currentLvl === opt.value ? "active" : ""}" onclick="setItemLevel('${escapeHtml(item.id)}','${escapeHtml(opt.value)}')">${opt.label}</button>`).join("")
+          }</div></div>`
+        : "";
+      return `<div class="item-row ${item.soldOut ? "sold-out" : ""}"><div class="item-left">${photoHtml}<div class="item-info"><div class="item-name">${escapeHtml(item.name)} ${item.soldOut ? '<span class="badge-sold">HABIS</span>' : ""}</div>${item.desc ? `<div class="item-desc">${escapeHtml(item.desc)}</div>` : ""}<div class="item-price">${rupiah(item.price)}</div>${noteHtml}${levelHtml}</div></div><div class="qty-box"><button type="button" class="qty-btn" ${item.soldOut ? "disabled" : ""} onclick="changeQty('${escapeHtml(item.id)}',-1)">-</button><span class="qty-val">${qty}</span><button type="button" class="qty-btn" ${item.soldOut ? "disabled" : ""} onclick="changeQty('${escapeHtml(item.id)}',1)">+</button></div></div>`;
     }).join("");
   }
 
-  function changeQty(id, delta) { cart[id] = Math.max(0, (cart[id] || 0) + delta); renderAll(); }
+  function changeQty(id, delta) {
+    const nextQty = Math.max(0, (cart[id] || 0) + delta);
+    cart[id] = nextQty;
+    if (nextQty === 0) delete itemLevels[id];
+    renderAll();
+  }
+
+  function setItemLevel(id, levelValue) {
+    itemLevels[id] = levelValue;
+    renderAll();
+  }
+
   function handleCategoryHeaderKeydown(e, key) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleCategoryCard(key); } }
   function toggleCategoryCard(key) { categoryCollapsed[key] = !categoryCollapsed[key]; updateAllCategoryToggles(); }
 
@@ -645,13 +698,26 @@
     const itemsTotal = getCategoryTotal(() => true);
     const menuUtamaTotal = getCategoryTotal(it => it.category.includes("paket"));
     const toppingTotal = getCategoryTotal(it => it.category.includes("topping"));
-    const foodTotal = menuUtamaTotal + toppingTotal;
-    const levelEnabled = foodTotal > 0;
-    document.querySelectorAll('input[name="level"]').forEach(r => { r.disabled = !levelEnabled; });
-    document.getElementById("level-card")?.classList.toggle("disabled-card", !levelEnabled);
+
+    let paketLevelFee = 0;
+    const paketEntries = [];
+    for (const it of items) {
+      if (!it.soldOut && it.category.includes("paket") && cart[it.id] > 0) {
+        const lvl = itemLevels[it.id] || "";
+        const fee = String(lvl).includes("Level 3") ? LEVEL3_FEE * cart[it.id] : 0;
+        paketLevelFee += fee;
+        paketEntries.push({ itemId: it.id, name: it.name, qty: cart[it.id], level: lvl, fee });
+      }
+    }
+
+    const toppingLevelEnabled = toppingTotal > 0;
+    document.querySelectorAll('input[name="level"]').forEach(r => { r.disabled = !toppingLevelEnabled; });
+    document.getElementById("level-card")?.classList.toggle("disabled-card", !toppingLevelEnabled);
     const levelEl = document.querySelector('input[name="level"]:checked');
-    const levelVal = levelEnabled && levelEl ? levelEl.value : "";
-    const levelFee = (foodTotal > 0 && String(levelVal).includes("Level 3")) ? LEVEL3_FEE : 0;
+    const toppingLevelVal = toppingLevelEnabled && levelEl ? levelEl.value : "";
+    const toppingLevelFee = (toppingLevelEnabled && String(toppingLevelVal).includes("Level 3")) ? LEVEL3_FEE : 0;
+
+    const levelFee = paketLevelFee + toppingLevelFee;
     const total = itemsTotal + levelFee;
 
     const delivery = document.getElementById("delivery-type").value;
@@ -667,7 +733,7 @@
     }
     updateAllCategoryToggles();
     document.getElementById("total-price").textContent = rupiah(total);
-    return { itemsTotal, menuUtamaTotal, toppingTotal, foodTotal, levelFee, total };
+    return { itemsTotal, menuUtamaTotal, toppingTotal, paketEntries, toppingLevelVal, paketLevelFee, toppingLevelFee, levelFee, total };
   }
 
   function toggleAddress() {
@@ -715,6 +781,23 @@
       { key: "minuman", title: "Minuman", items: minuman },
       { key: "lain", title: "Lainnya", items: lain }
     ].filter(g => g.items.length > 0);
+  }
+
+  function buildLevelRows(order) {
+    const rows = [];
+    for (const p of (order.paketEntries || [])) {
+      rows.push({
+        label: `${p.name} (${p.level})`,
+        priceTxt: p.fee > 0 ? rupiah(p.fee) : ""
+      });
+    }
+    if (order.toppingLevelVal) {
+      rows.push({
+        label: `Topping: ${order.toppingLevelVal}`,
+        priceTxt: order.toppingLevelFee > 0 ? rupiah(order.toppingLevelFee) : ""
+      });
+    }
+    return rows;
   }
 
   function wrapReceiptLines_(ctx, text, maxWidth) {
@@ -782,13 +865,6 @@
     const selected = order.selected || [];
     const totalQty = selected.reduce((acc, it) => acc + Number(it.qty || 0), 0);
     const grouped = groupOrderItems(selected);
-    const levelAnchor = grouped.find(g => g.key === "paket")?.key
-      || grouped.find(g => g.key === "topping")?.key
-      || grouped[0]?.key || "";
-
-    const levelText = String(order.level || "").trim();
-    const hasLevelFee = Number(order.levelFee || 0) > 0;
-    const levelPriceTxt = hasLevelFee ? rupiah(order.levelFee) : "";
 
     const groupBlocks = grouped.map(grp => {
       const rows = grp.items.map(it => {
@@ -801,17 +877,15 @@
         const noteLines = it.note ? wrapReceiptLines_(mctx, `  * ${it.note}`, contentW - 8 * s) : [];
         return { leftLines, rightTxt, noteLines };
       });
-      const showLevel = grp.key === levelAnchor && Boolean(levelText);
-      mctx.font = `600 ${12 * s}px ${sansFont}`;
-      const levelRightW = (showLevel && hasLevelFee) ? (mctx.measureText(levelPriceTxt).width + 12 * s) : 0;
-      const levelLines = showLevel
-        ? wrapReceiptLines_(mctx, levelText, Math.max(80 * s, contentW - levelRightW))
-        : [];
+      return { title: grp.title.toUpperCase(), rows };
+    });
+
+    const levelRowsWrapped = buildLevelRows(order).map(r => {
+      mctx.font = `600 ${11.5 * s}px ${sansFont}`;
+      const rightW = r.priceTxt ? mctx.measureText(r.priceTxt).width + 12 * s : 0;
       return {
-        title: grp.title.toUpperCase(),
-        rows,
-        levelLines,
-        levelPriceTxt: showLevel ? levelPriceTxt : ""
+        lines: wrapReceiptLines_(mctx, r.label, Math.max(80 * s, contentW - 10 * s - rightW)),
+        priceTxt: r.priceTxt
       };
     });
 
@@ -827,10 +901,7 @@
       return wrapReceiptLines_(mctx, line, contentW);
     });
 
-    let h = 18 * s;
-    h += 24 * s;
-    h += 18 * s;
-    h += 18 * s;
+    let h = 18 * s + 24 * s + 18 * s + 18 * s;
     for (const m of metaWrapped) h += Math.max(1, m.lines.length) * 16.5 * s + 3 * s;
     h += 16 * s;
 
@@ -841,15 +912,16 @@
         h += r.leftLines.length * 18 * s + 2 * s;
         if (r.noteLines.length) h += r.noteLines.length * 15 * s + 2 * s;
       }
-      if (g.levelLines.length) h += g.levelLines.length * 18 * s + 2 * s;
       h += (i < groupBlocks.length - 1) ? 14 * s : 8 * s;
     }
 
-    h += 18 * s;
-    h += 14 * s;
-    h += 30 * s;
-    h += 14 * s;
-    h += footerLines.length * 16 * s + 22 * s;
+    if (levelRowsWrapped.length) {
+      h += 24 * s;
+      for (const lr of levelRowsWrapped) h += lr.lines.length * 17.5 * s + 2 * s;
+      h += 10 * s;
+    }
+
+    h += 18 * s + 14 * s + 30 * s + 14 * s + footerLines.length * 16 * s + 22 * s;
 
     const canvas = document.createElement("canvas");
     canvas.width = width;
@@ -950,21 +1022,6 @@
         }
       }
 
-      if (g.levelLines.length) {
-        ctx.fillStyle = "#000000";
-        ctx.font = `600 ${12 * s}px ${sansFont}`;
-        g.levelLines.forEach((ll, idx) => {
-          const ly = y + 13 * s + idx * 18 * s;
-          ctx.fillText(ll, padX, ly);
-          if (idx === 0 && g.levelPriceTxt) {
-            ctx.textAlign = "right";
-            ctx.fillText(g.levelPriceTxt, width - padX, ly);
-            ctx.textAlign = "left";
-          }
-        });
-        y += g.levelLines.length * 18 * s + 2 * s;
-      }
-
       if (i < groupBlocks.length - 1) {
         y += 4 * s;
         drawDashedLine(y, [3 * s, 4 * s], 0.9 * s);
@@ -972,6 +1029,31 @@
       } else {
         y += 8 * s;
       }
+    }
+
+    if (levelRowsWrapped.length) {
+      drawDashedLine(y, [3 * s, 4 * s], 0.9 * s);
+      y += 8 * s;
+      ctx.font = `700 ${11 * s}px ${fontFamily}`;
+      ctx.fillStyle = "#000000";
+      ctx.fillText("LEVEL PEDAS", padX, y + 11 * s);
+      y += 16 * s;
+
+      for (const lr of levelRowsWrapped) {
+        ctx.fillStyle = "#111111";
+        ctx.font = `600 ${11.5 * s}px ${sansFont}`;
+        lr.lines.forEach((ln, idx) => {
+          const ly = y + 12.5 * s + idx * 17.5 * s;
+          ctx.fillText(ln, padX + 10 * s, ly);
+          if (idx === 0 && lr.priceTxt) {
+            ctx.textAlign = "right";
+            ctx.fillText(lr.priceTxt, width - padX, ly);
+            ctx.textAlign = "left";
+          }
+        });
+        y += lr.lines.length * 17.5 * s + 2 * s;
+      }
+      y += 8 * s;
     }
 
     ctx.fillStyle = "#333333";
@@ -1035,8 +1117,16 @@
   function collectOrder() {
     const calc = calcTotal();
     if (calc.itemsTotal <= 0) { alert("Pilih minimal 1 item yang tersedia."); return null; }
-    const levelEl = document.querySelector('input[name="level"]:checked');
-    if (calc.foodTotal > 0 && !levelEl) { alert("Pilih level pedas terlebih dahulu."); return null; }
+    for (const p of calc.paketEntries) {
+      if (!p.level) {
+        alert(`Pilih level pedas untuk ${p.name}.`);
+        return null;
+      }
+    }
+    if (calc.toppingTotal > 0 && !calc.toppingLevelVal) {
+      alert("Pilih level pedas untuk Topping Prasmanan.");
+      return null;
+    }
     const name = document.getElementById("cust-name").value.trim();
     if (!name) { alert("Isi nama pemesan."); return null; }
     const delivery = document.getElementById("delivery-type").value;
@@ -1054,9 +1144,10 @@
     const selected = items.filter(it => !it.soldOut && cart[it.id] > 0).map(it => ({
       id: it.id, category: it.category, name: it.name, qty: cart[it.id], subtotal: it.price * cart[it.id], note: (itemNotes[it.id] || "").trim()
     }));
+    const levelSummary = buildLevelRows(calc).map(r => r.priceTxt ? `${r.label} (${r.priceTxt})` : r.label).join(" | ");
     return {
       orderCode: pendingOrder?.orderCode || buildOrderCode(),
-      name, delivery, address, level: calc.foodTotal > 0 ? levelEl.value : "",
+      name, delivery, address, levelSummary,
       note: document.getElementById("cust-note").value.trim(), payment, selected, ...calc
     };
   }
@@ -1097,20 +1188,22 @@
       (order.note ? `<div><strong>Catatan:</strong> ${escapeHtml(order.note)}</div>` : "");
 
     const grouped = groupOrderItems(order.selected);
-    const levelAnchor = grouped.find(g => g.key === "paket")?.key
-      || grouped.find(g => g.key === "topping")?.key
-      || grouped[0]?.key || "";
-
-    document.getElementById("preview-list").innerHTML = grouped.map(g => {
+    const listHtml = grouped.map(g => {
       const rowsHtml = g.items.map(s =>
         `<div class="preview-item"><span>${escapeHtml(s.name)} x${s.qty}</span><strong>${rupiah(s.subtotal)}</strong></div>` +
         (s.note ? `<div class="preview-item-note">Catatan: ${escapeHtml(s.note)}</div>` : "")
       ).join("");
-      const levelHtml = (g.key === levelAnchor && order.level)
-        ? `<div class="preview-item"><span>${escapeHtml(order.level)}</span>${order.levelFee > 0 ? `<strong>${rupiah(order.levelFee)}</strong>` : ""}</div>`
-        : "";
-      return `<div class="preview-group"><div class="preview-group-title">${escapeHtml(g.title)}</div>${rowsHtml}${levelHtml}</div>`;
+      return `<div class="preview-group"><div class="preview-group-title">${escapeHtml(g.title)}</div>${rowsHtml}</div>`;
     }).join("");
+
+    const levelRows = buildLevelRows(order);
+    const levelHtml = levelRows.length
+      ? `<div class="preview-level-section"><div class="preview-level-title">Level Pedas</div>${
+          levelRows.map(r => `<div class="preview-level-row"><span>${escapeHtml(r.label)}</span>${r.priceTxt ? `<strong>${escapeHtml(r.priceTxt)}</strong>` : ""}</div>`).join("")
+        }</div>`
+      : "";
+
+    document.getElementById("preview-list").innerHTML = listHtml + levelHtml;
     document.getElementById("preview-total").textContent = rupiah(order.total);
     document.getElementById("preview-modal").classList.add("open");
   }
@@ -1118,7 +1211,7 @@
   function closePreview() { document.getElementById("preview-modal").classList.remove("open"); }
 
   function resetOrderForNextCustomer() {
-    cart = {}; itemNotes = {}; pendingOrder = null;
+    cart = {}; itemNotes = {}; itemLevels = {}; pendingOrder = null;
     categoryCollapsed.paket = false;
     categoryCollapsed.topping = false;
     categoryCollapsed.minuman = false;
@@ -1135,10 +1228,11 @@
     const order = collectOrder() || pendingOrder;
     if (!order) return;
     const itemLines = order.selected.map(s => `- ${s.name} x${s.qty} = ${rupiah(s.subtotal)}`).join("\n");
-    const levelLine = order.level
-      ? `${order.level}${order.levelFee > 0 ? ` = ${rupiah(order.levelFee)}` : ""}\n`
+    const levelRows = buildLevelRows(order);
+    const levelBlock = levelRows.length
+      ? `\nLevel Pedas:\n${levelRows.map(r => `  - ${r.label}${r.priceTxt ? ` = ${r.priceTxt}` : ""}`).join("\n")}`
       : "";
-    const msg = `*PESANAN SEBLAK PRASMANAN GNC*\nNo. Struk: ${order.orderCode}\nNama: ${order.name}\nPengambilan: ${order.delivery}\n${order.delivery.includes("Delivery") ? `Alamat: ${order.address}\n` : ""}${levelLine}${itemLines}\n*Total: ${rupiah(order.total)}*\nPembayaran: ${order.payment}`;
+    const msg = `*PESANAN SEBLAK PRASMANAN GNC*\nNo. Struk: ${order.orderCode}\nNama: ${order.name}\nPengambilan: ${order.delivery}\n${order.delivery.includes("Delivery") ? `Alamat: ${order.address}\n` : ""}${itemLines}${levelBlock}\n*Total: ${rupiah(order.total)}*\nPembayaran: ${order.payment}`;
     if (AUTO_DOWNLOAD_PNG_ON_WA) downloadReceiptPNG(order);
     await logOrderToSheet(order);
     const waUrl = `https://wa.me/${NOMOR_WA_TOKO}?text=${encodeURIComponent(msg)}`;
