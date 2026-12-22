@@ -118,6 +118,18 @@
     }
     .item-level-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     .item-level-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .lvl3-qty-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-top: 8px; padding-top: 7px; border-top: 1px dashed #fecaca;
+      font-size: 0.76rem; color: var(--primary-dark); font-weight: 600;
+    }
+    .lvl3-qty-ctrl { display: inline-flex; align-items: center; gap: 6px; }
+    .lvl3-qty-btn {
+      width: 24px; height: 24px; border-radius: 6px; border: 1px solid var(--primary);
+      background: #fff; color: var(--primary); font-weight: 800; cursor: pointer; padding: 0;
+    }
+    .lvl3-qty-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .lvl3-qty-val { min-width: 18px; text-align: center; font-weight: 800; color: var(--text); }
 
     .badge-sold {
       background: var(--danger-bg); color: var(--danger-text);
@@ -486,7 +498,7 @@
     { value: "Level 3 (Extra Pedas)", label: "Lvl 3" }
   ];
 
-  let items = [], cart = {}, itemNotes = {}, itemLevels = {}, pendingOrder = null;
+  let items = [], cart = {}, itemNotes = {}, itemLevels = {}, itemLevel3Qty = {}, pendingOrder = null;
   const categoryCollapsed = { paket: false, topping: false, minuman: false };
   const CATEGORY_META = {
     paket: { label: "Paket / Menu Utama", match: cat => cat.includes("paket") },
@@ -617,19 +629,21 @@
     if (!silent) badge.textContent = "Memuat...";
     try {
       const nextItems = rowsToItems(await fetchMenuRows());
-      const nextCart = {}, nextNotes = {}, nextLevels = {}, newlySoldOut = [];
+      const nextCart = {}, nextNotes = {}, nextLevels = {}, nextLvl3Qty = {}, newlySoldOut = [];
       for (const oldItem of items) {
         const oldQty = cart[oldItem.id] || 0;
         const oldNote = itemNotes[oldItem.id] || "";
         const oldLevel = itemLevels[oldItem.id] || "";
+        const oldL3 = itemLevel3Qty[oldItem.id] || 0;
         const match = nextItems.find(n => n.id === oldItem.id || normalizeName(n.name) === normalizeName(oldItem.name));
         if (match) {
           if (oldNote) nextNotes[match.id] = oldNote;
           if (oldLevel) nextLevels[match.id] = oldLevel;
+          if (oldL3 > 0) nextLvl3Qty[match.id] = oldL3;
           if (oldQty > 0) (match.soldOut ? newlySoldOut : (nextCart[match.id] = oldQty));
         } else if (oldQty > 0) newlySoldOut.push(oldItem.name);
       }
-      items = nextItems; cart = nextCart; itemNotes = nextNotes; itemLevels = nextLevels;
+      items = nextItems; cart = nextCart; itemNotes = nextNotes; itemLevels = nextLevels; itemLevel3Qty = nextLvl3Qty;
       const soldCount = items.filter(it => it.soldOut).length;
       const jam = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
       badge.textContent = soldCount > 0 ? `Cek Stok • ${soldCount} Habis` : `Cek Stok (${jam})`;
@@ -663,10 +677,15 @@
       const photoHtml = item.photo ? `<img class="item-thumb" src="${escapeHtml(item.photo)}" alt="${escapeHtml(item.name)}" loading="lazy" onerror="this.style.display='none'" />` : "";
       const noteHtml = showNote ? `<input type="text" class="item-note-input" placeholder="Catatan..." value="${escapeHtml(itemNotes[item.id] || "")}" ${item.soldOut ? "disabled" : ""} oninput="itemNotes['${escapeHtml(item.id)}']=this.value" />` : "";
       const currentLvl = itemLevels[item.id] || "";
+      const isLvl3 = String(currentLvl).includes("Level 3");
+      const l3Count = isLvl3 ? Math.min(qty, Math.max(1, Number(itemLevel3Qty[item.id] || 1))) : 0;
+      const lvl3QtyHtml = (isLvl3 && qty > 1)
+        ? `<div class="lvl3-qty-row"><span>Porsi Level 3 (+${rupiah(LEVEL3_FEE)}/porsi):</span><div class="lvl3-qty-ctrl"><button type="button" class="lvl3-qty-btn" ${l3Count <= 1 ? "disabled" : ""} onclick="changeItemLevel3Qty('${escapeHtml(item.id)}',-1)">-</button><span class="lvl3-qty-val">${l3Count}</span><button type="button" class="lvl3-qty-btn" ${l3Count >= qty ? "disabled" : ""} onclick="changeItemLevel3Qty('${escapeHtml(item.id)}',1)">+</button></div></div>`
+        : "";
       const levelHtml = (showLevel && qty > 0 && !item.soldOut)
         ? `<div class="item-level-box"><div class="item-level-label">Level Pedas * (wajib untuk paket)</div><div class="item-level-pills">${
             LEVEL_OPTIONS.map(opt => `<button type="button" class="item-level-btn ${currentLvl === opt.value ? "active" : ""}" onclick="setItemLevel('${escapeHtml(item.id)}','${escapeHtml(opt.value)}')">${opt.label}</button>`).join("")
-          }</div></div>`
+          }</div>${lvl3QtyHtml}</div>`
         : "";
       return `<div class="item-row ${item.soldOut ? "sold-out" : ""}"><div class="item-left">${photoHtml}<div class="item-info"><div class="item-name">${escapeHtml(item.name)} ${item.soldOut ? '<span class="badge-sold">HABIS</span>' : ""}</div>${item.desc ? `<div class="item-desc">${escapeHtml(item.desc)}</div>` : ""}<div class="item-price">${rupiah(item.price)}</div>${noteHtml}${levelHtml}</div></div><div class="qty-box"><button type="button" class="qty-btn" ${item.soldOut ? "disabled" : ""} onclick="changeQty('${escapeHtml(item.id)}',-1)">-</button><span class="qty-val">${qty}</span><button type="button" class="qty-btn" ${item.soldOut ? "disabled" : ""} onclick="changeQty('${escapeHtml(item.id)}',1)">+</button></div></div>`;
     }).join("");
@@ -675,12 +694,30 @@
   function changeQty(id, delta) {
     const nextQty = Math.max(0, (cart[id] || 0) + delta);
     cart[id] = nextQty;
-    if (nextQty === 0) delete itemLevels[id];
+    if (nextQty === 0) {
+      delete itemLevels[id];
+      delete itemLevel3Qty[id];
+    } else if (itemLevel3Qty[id] > nextQty) {
+      itemLevel3Qty[id] = nextQty;
+    }
     renderAll();
   }
 
   function setItemLevel(id, levelValue) {
     itemLevels[id] = levelValue;
+    if (String(levelValue).includes("Level 3")) {
+      const maxQty = Math.max(1, cart[id] || 1);
+      itemLevel3Qty[id] = Math.min(maxQty, Math.max(1, Number(itemLevel3Qty[id] || 1)));
+    } else {
+      delete itemLevel3Qty[id];
+    }
+    renderAll();
+  }
+
+  function changeItemLevel3Qty(id, delta) {
+    const maxQty = Math.max(1, cart[id] || 1);
+    const cur = Math.min(maxQty, Math.max(1, Number(itemLevel3Qty[id] || 1)));
+    itemLevel3Qty[id] = Math.min(maxQty, Math.max(1, cur + delta));
     renderAll();
   }
 
@@ -717,10 +754,14 @@
     const paketEntries = [];
     for (const it of items) {
       if (!it.soldOut && it.category.includes("paket") && cart[it.id] > 0) {
+        const qty = cart[it.id];
         const lvl = itemLevels[it.id] || "";
-        const fee = String(lvl).includes("Level 3") ? LEVEL3_FEE * cart[it.id] : 0;
+        const isL3 = String(lvl).includes("Level 3");
+        const l3Count = isL3 ? Math.min(qty, Math.max(1, Number(itemLevel3Qty[it.id] || 1))) : 0;
+        const fee = isL3 ? LEVEL3_FEE * l3Count : 0;
+        const levelDisplay = (isL3 && qty > 1) ? `${lvl} x${l3Count}` : lvl;
         paketLevelFee += fee;
-        paketEntries.push({ itemId: it.id, name: it.name, qty: cart[it.id], level: lvl, fee });
+        paketEntries.push({ itemId: it.id, name: it.name, qty, level: lvl, levelDisplay, l3Count, fee });
       }
     }
 
@@ -888,11 +929,11 @@
         const pkg = grp.key === "paket" ? paketMap.get(it.id) : null;
         let levelLines = [];
         let levelPriceTxt = "";
-        if (pkg?.level) {
+        if (pkg?.levelDisplay) {
           levelPriceTxt = pkg.fee > 0 ? rupiah(pkg.fee) : "";
           mctx.font = `600 ${11 * s}px ${sansFont}`;
           const lvlRightW = levelPriceTxt ? mctx.measureText(levelPriceTxt).width + 12 * s : 0;
-          levelLines = wrapReceiptLines_(mctx, `Level: ${pkg.level}`, Math.max(80 * s, contentW - 14 * s - lvlRightW));
+          levelLines = wrapReceiptLines_(mctx, `Level: ${pkg.levelDisplay}`, Math.max(80 * s, contentW - 14 * s - lvlRightW));
         }
 
         mctx.font = `500 ${11 * s}px ${sansFont}`;
@@ -1187,7 +1228,7 @@
       id: it.id, category: it.category, name: it.name, qty: cart[it.id], subtotal: it.price * cart[it.id], note: (itemNotes[it.id] || "").trim()
     }));
     const parts = [
-      ...calc.paketEntries.map(p => `${p.name}: ${p.level}${p.fee > 0 ? ` (${rupiah(p.fee)})` : ""}`),
+      ...calc.paketEntries.map(p => `${p.name}: ${p.levelDisplay}${p.fee > 0 ? ` (${rupiah(p.fee)})` : ""}`),
       ...buildToppingLevelRows(calc).map(r => r.priceTxt ? `${r.label} (${r.priceTxt})` : r.label)
     ];
     return {
@@ -1237,8 +1278,8 @@
     const listHtml = grouped.map(g => {
       const rowsHtml = g.items.map(s => {
         const pkg = g.key === "paket" ? paketMap.get(s.id) : null;
-        const levelRowHtml = pkg?.level
-          ? `<div class="preview-item preview-item-level"><span>Level: ${escapeHtml(pkg.level)}</span>${pkg.fee > 0 ? `<strong>${rupiah(pkg.fee)}</strong>` : ""}</div>`
+        const levelRowHtml = pkg?.levelDisplay
+          ? `<div class="preview-item preview-item-level"><span>Level: ${escapeHtml(pkg.levelDisplay)}</span>${pkg.fee > 0 ? `<strong>${rupiah(pkg.fee)}</strong>` : ""}</div>`
           : "";
         return (
           `<div class="preview-item"><span>${escapeHtml(s.name)} x${s.qty}</span><strong>${rupiah(s.subtotal)}</strong></div>` +
@@ -1264,7 +1305,7 @@
   function closePreview() { document.getElementById("preview-modal").classList.remove("open"); }
 
   function resetOrderForNextCustomer() {
-    cart = {}; itemNotes = {}; itemLevels = {}; pendingOrder = null;
+    cart = {}; itemNotes = {}; itemLevels = {}; itemLevel3Qty = {}; pendingOrder = null;
     categoryCollapsed.paket = false;
     categoryCollapsed.topping = false;
     categoryCollapsed.minuman = false;
@@ -1283,7 +1324,7 @@
     const paketMap = new Map((order.paketEntries || []).map(p => [p.itemId, p]));
     const itemLines = order.selected.map(s => {
       const pkg = s.category.includes("paket") ? paketMap.get(s.id) : null;
-      const lvlTxt = pkg?.level ? `\n  Level: ${pkg.level}${pkg.fee > 0 ? ` = ${rupiah(pkg.fee)}` : ""}` : "";
+      const lvlTxt = pkg?.levelDisplay ? `\n  Level: ${pkg.levelDisplay}${pkg.fee > 0 ? ` = ${rupiah(pkg.fee)}` : ""}` : "";
       return `- ${s.name} x${s.qty} = ${rupiah(s.subtotal)}${lvlTxt}`;
     }).join("\n");
     const toppingRows = buildToppingLevelRows(order);
