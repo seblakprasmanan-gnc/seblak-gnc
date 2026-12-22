@@ -108,6 +108,16 @@
     .item-note-input:focus { outline: none; border-color: var(--primary); background: #fff; }
     .item-note-input::placeholder, #cust-note::placeholder { font-style: italic; color: var(--muted); }
 
+    .topping-target-row {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      margin-top: 7px; font-size: 0.76rem; color: var(--muted); font-weight: 600;
+    }
+    .topping-target-select {
+      padding: 5px 8px; border-radius: 7px; border: 1px solid #fecaca;
+      background: #fff5f5; color: var(--primary-dark); font-size: 0.76rem; font-weight: 700;
+    }
+    .topping-target-select:focus { outline: none; border-color: var(--primary); background: #fff; }
+
     .item-level-box {
       margin-top: 8px; padding: 8px 10px; border-radius: 8px;
       background: #fff5f5; border: 1px solid #fecaca;
@@ -251,6 +261,11 @@
       color: var(--text);
       font-size: 0.84rem;
     }
+    .preview-addon-line {
+      display: flex; justify-content: space-between; gap: 10px;
+      padding: 2px 0 2px 18px; font-size: 0.8rem; color: var(--muted);
+    }
+    .preview-addon-line strong { color: var(--text); font-weight: 600; }
     .preview-item-note { font-size: 0.78rem; color: var(--muted); padding: 0 0 6px 8px; }
     .preview-level-section {
       margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border);
@@ -500,7 +515,7 @@
     { value: "Level 3 (Extra Pedas)", label: "Lvl 3" }
   ];
 
-  let items = [], cart = {}, itemNotes = {}, itemLevels = {}, itemLevel3Qty = {}, pendingOrder = null;
+  let items = [], cart = {}, itemNotes = {}, itemLevels = {}, itemLevel3Qty = {}, toppingTargets = {}, pendingOrder = null;
   const categoryCollapsed = { paket: false, topping: false, minuman: false };
   const CATEGORY_META = {
     paket: { label: "Paket / Menu Utama", match: cat => cat.includes("paket") },
@@ -631,21 +646,23 @@
     if (!silent) badge.textContent = "Memuat...";
     try {
       const nextItems = rowsToItems(await fetchMenuRows());
-      const nextCart = {}, nextNotes = {}, nextLevels = {}, nextLvl3Qty = {}, newlySoldOut = [];
+      const nextCart = {}, nextNotes = {}, nextLevels = {}, nextLvl3Qty = {}, nextTargets = {}, newlySoldOut = [];
       for (const oldItem of items) {
         const oldQty = cart[oldItem.id] || 0;
         const oldNote = itemNotes[oldItem.id] || "";
         const oldLevel = itemLevels[oldItem.id] || "";
         const oldL3 = itemLevel3Qty[oldItem.id] || 0;
+        const oldTarget = toppingTargets[oldItem.id] || "";
         const match = nextItems.find(n => n.id === oldItem.id || normalizeName(n.name) === normalizeName(oldItem.name));
         if (match) {
           if (oldNote) nextNotes[match.id] = oldNote;
           if (oldLevel) nextLevels[match.id] = oldLevel;
           if (oldL3 > 0) nextLvl3Qty[match.id] = oldL3;
+          if (oldTarget) nextTargets[match.id] = oldTarget;
           if (oldQty > 0) (match.soldOut ? newlySoldOut : (nextCart[match.id] = oldQty));
         } else if (oldQty > 0) newlySoldOut.push(oldItem.name);
       }
-      items = nextItems; cart = nextCart; itemNotes = nextNotes; itemLevels = nextLevels; itemLevel3Qty = nextLvl3Qty;
+      items = nextItems; cart = nextCart; itemNotes = nextNotes; itemLevels = nextLevels; itemLevel3Qty = nextLvl3Qty; toppingTargets = nextTargets;
       const soldCount = items.filter(it => it.soldOut).length;
       const jam = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
       badge.textContent = soldCount > 0 ? `Cek Stok • ${soldCount} Habis` : `Cek Stok (${jam})`;
@@ -663,17 +680,45 @@
     }
   }
 
+  function getActivePaketSlots() {
+    const slots = [];
+    for (const it of items) {
+      if (it.soldOut || !it.category.includes("paket")) continue;
+      const qty = cart[it.id] || 0;
+      if (qty <= 0) continue;
+      if (qty === 1) {
+        slots.push({ key: `${it.id}#1`, itemId: it.id, label: it.name });
+      } else {
+        for (let i = 1; i <= qty; i++) {
+          slots.push({ key: `${it.id}#${i}`, itemId: it.id, label: `${it.name} #${i}` });
+        }
+      }
+    }
+    return slots;
+  }
+
+  function resolveToppingTarget(toppingId, slots, targetMap = toppingTargets) {
+    if (!slots || !slots.length) return { mode: "none", slot: null };
+    if (slots.length === 1) return { mode: "slot", slot: slots[0] };
+    const saved = targetMap[toppingId] || "auto";
+    if (saved === "shared") return { mode: "shared", slot: null };
+    const found = slots.find(s => s.key === saved);
+    if (found) return { mode: "slot", slot: found };
+    return { mode: "shared", slot: null };
+  }
+
   function renderAll() {
     renderGroup(items.filter(x => x.category.includes("paket")), "paket-list", { showNote: true, showLevel: true });
-    renderGroup(items.filter(x => x.category.includes("topping")), "topping-list", { showNote: false, showLevel: false });
+    renderGroup(items.filter(x => x.category.includes("topping")), "topping-list", { showNote: false, showLevel: false, showTarget: true });
     renderGroup(items.filter(x => x.category.includes("minuman")), "minuman-list", { showNote: false, showLevel: false });
     calcTotal();
   }
 
   function renderGroup(list, targetId, opts = {}) {
-    const { showNote = false, showLevel = false } = opts;
+    const { showNote = false, showLevel = false, showTarget = false } = opts;
     const el = document.getElementById(targetId);
     if (!list.length) { el.innerHTML = '<div class="loading-text">Belum ada item di kategori ini.</div>'; return; }
+    const paketSlots = showTarget ? getActivePaketSlots() : [];
     el.innerHTML = list.map(item => {
       const qty = item.soldOut ? 0 : (cart[item.id] || 0);
       const photoHtml = item.photo ? `<img class="item-thumb" src="${escapeHtml(item.photo)}" alt="${escapeHtml(item.name)}" loading="lazy" onerror="this.style.display='none'" />` : "";
@@ -689,7 +734,15 @@
             LEVEL_OPTIONS.map(opt => `<button type="button" class="item-level-btn ${currentLvl === opt.value ? "active" : ""}" onclick="setItemLevel('${escapeHtml(item.id)}','${escapeHtml(opt.value)}')">${opt.label}</button>`).join("")
           }</div>${lvl3QtyHtml}</div>`
         : "";
-      return `<div class="item-row ${item.soldOut ? "sold-out" : ""}"><div class="item-left">${photoHtml}<div class="item-info"><div class="item-name">${escapeHtml(item.name)} ${item.soldOut ? '<span class="badge-sold">HABIS</span>' : ""}</div>${item.desc ? `<div class="item-desc">${escapeHtml(item.desc)}</div>` : ""}<div class="item-price">${rupiah(item.price)}</div>${noteHtml}${levelHtml}</div></div><div class="qty-box"><button type="button" class="qty-btn" ${item.soldOut ? "disabled" : ""} onclick="changeQty('${escapeHtml(item.id)}',-1)">-</button><span class="qty-val">${qty}</span><button type="button" class="qty-btn" ${item.soldOut ? "disabled" : ""} onclick="changeQty('${escapeHtml(item.id)}',1)">+</button></div></div>`;
+      const savedTarget = toppingTargets[item.id] || "auto";
+      const targetHtml = (showTarget && qty > 0 && !item.soldOut && paketSlots.length >= 2)
+        ? `<div class="topping-target-row"><span>Untuk:</span><select class="topping-target-select" onchange="toppingTargets['${escapeHtml(item.id)}']=this.value">` +
+          `<option value="auto" ${savedTarget === "auto" ? "selected" : ""}>-- Pilih paket --</option>` +
+          paketSlots.map(s => `<option value="${escapeHtml(s.key)}" ${savedTarget === s.key ? "selected" : ""}>${escapeHtml(s.label)}</option>`).join("") +
+          `<option value="shared" ${savedTarget === "shared" ? "selected" : ""}>Umum / Campur</option>` +
+          `</select></div>`
+        : "";
+      return `<div class="item-row ${item.soldOut ? "sold-out" : ""}"><div class="item-left">${photoHtml}<div class="item-info"><div class="item-name">${escapeHtml(item.name)} ${item.soldOut ? '<span class="badge-sold">HABIS</span>' : ""}</div>${item.desc ? `<div class="item-desc">${escapeHtml(item.desc)}</div>` : ""}<div class="item-price">${rupiah(item.price)}</div>${targetHtml}${noteHtml}${levelHtml}</div></div><div class="qty-box"><button type="button" class="qty-btn" ${item.soldOut ? "disabled" : ""} onclick="changeQty('${escapeHtml(item.id)}',-1)">-</button><span class="qty-val">${qty}</span><button type="button" class="qty-btn" ${item.soldOut ? "disabled" : ""} onclick="changeQty('${escapeHtml(item.id)}',1)">+</button></div></div>`;
     }).join("");
   }
 
@@ -699,6 +752,7 @@
     if (nextQty === 0) {
       delete itemLevels[id];
       delete itemLevel3Qty[id];
+      delete toppingTargets[id];
     } else if (itemLevel3Qty[id] > nextQty) {
       itemLevel3Qty[id] = nextQty;
     }
@@ -831,18 +885,30 @@
     return `GNC-${d.getFullYear().toString().slice(-2)}${p(d.getMonth()+1)}${p(d.getDate())}-${Math.floor(100+Math.random()*900)}`;
   }
 
-  function groupOrderItems(selected) {
+  function partitionOrderItems(order) {
+    const selected = order.selected || [];
+    const slots = order.paketSlots || [];
+    const targets = order.toppingTargets || {};
     const paket = selected.filter(s => s.category.includes("paket"));
-    const topping = selected.filter(s => s.category.includes("topping"));
     const minuman = selected.filter(s => s.category.includes("minuman"));
-    const known = new Set([...paket, ...topping, ...minuman].map(s => s.id));
+    const toppings = selected.filter(s => s.category.includes("topping"));
+    const known = new Set([...paket, ...minuman, ...toppings].map(s => s.id));
     const lain = selected.filter(s => !known.has(s.id));
-    return [
-      { key: "paket", title: "Menu Utama", items: paket },
-      { key: "topping", title: "Topping Prasmanan", items: topping },
-      { key: "minuman", title: "Minuman", items: minuman },
-      { key: "lain", title: "Lainnya", items: lain }
-    ].filter(g => g.items.length > 0);
+
+    const attachedByItemId = new Map();
+    const sharedToppings = [];
+    for (const t of toppings) {
+      const res = resolveToppingTarget(t.id, slots, targets);
+      if (res.mode === "slot" && res.slot) {
+        const arr = attachedByItemId.get(res.slot.itemId) || [];
+        arr.push({ ...t, targetLabel: res.slot.label });
+        attachedByItemId.set(res.slot.itemId, arr);
+      } else {
+        sharedToppings.push({ ...t, targetLabel: slots.length >= 2 ? "Umum / Campur" : "" });
+      }
+    }
+
+    return { paket, attachedByItemId, sharedToppings, minuman, lain };
   }
 
   function buildToppingLevelRows(order) {
@@ -917,33 +983,47 @@
 
     const selected = order.selected || [];
     const totalQty = selected.reduce((acc, it) => acc + Number(it.qty || 0), 0);
-    const grouped = groupOrderItems(selected);
+    const { paket, attachedByItemId, sharedToppings, minuman, lain } = partitionOrderItems(order);
     const paketMap = new Map((order.paketEntries || []).map(p => [p.itemId, p]));
 
-    const groupBlocks = grouped.map(grp => {
-      const rows = grp.items.map(it => {
-        const leftTxt = `${it.qty}x ${it.name}`;
-        const rightTxt = rupiah(it.subtotal);
-        mctx.font = `700 ${12.5 * s}px ${sansFont}`;
-        const rightW = mctx.measureText(rightTxt).width + 12 * s;
-        const leftLines = wrapReceiptLines_(mctx, leftTxt, Math.max(80 * s, contentW - rightW));
+    const buildRowsForItems = (list, isPaket) => list.map(it => {
+      const leftTxt = `${it.qty}x ${it.name}`;
+      const rightTxt = rupiah(it.subtotal);
+      mctx.font = `700 ${12.5 * s}px ${sansFont}`;
+      const rightW = mctx.measureText(rightTxt).width + 12 * s;
+      const leftLines = wrapReceiptLines_(mctx, leftTxt, Math.max(80 * s, contentW - rightW));
 
-        const pkg = grp.key === "paket" ? paketMap.get(it.id) : null;
-        let levelLines = [];
-        let levelPriceTxt = "";
-        if (pkg?.levelDisplay) {
-          levelPriceTxt = pkg.fee > 0 ? rupiah(pkg.fee) : "";
-          mctx.font = `600 ${11 * s}px ${sansFont}`;
-          const lvlRightW = levelPriceTxt ? mctx.measureText(levelPriceTxt).width + 12 * s : 0;
-          levelLines = wrapReceiptLines_(mctx, `Level: ${pkg.levelDisplay}`, Math.max(80 * s, contentW - 14 * s - lvlRightW));
-        }
+      const pkg = isPaket ? paketMap.get(it.id) : null;
+      let levelLines = [];
+      let levelPriceTxt = "";
+      if (pkg?.levelDisplay) {
+        levelPriceTxt = pkg.fee > 0 ? rupiah(pkg.fee) : "";
+        mctx.font = `600 ${11 * s}px ${sansFont}`;
+        const lvlRightW = levelPriceTxt ? mctx.measureText(levelPriceTxt).width + 12 * s : 0;
+        levelLines = wrapReceiptLines_(mctx, `Level: ${pkg.levelDisplay}`, Math.max(80 * s, contentW - 14 * s - lvlRightW));
+      }
 
-        mctx.font = `500 ${11 * s}px ${sansFont}`;
-        const noteLines = it.note ? wrapReceiptLines_(mctx, `  * ${it.note}`, contentW - 8 * s) : [];
-        return { leftLines, rightTxt, levelLines, levelPriceTxt, noteLines };
+      const addons = isPaket ? (attachedByItemId.get(it.id) || []) : [];
+      const addonRows = addons.map(ad => {
+        const tag = (order.paketSlots || []).length >= 2 && ad.targetLabel ? ` [${ad.targetLabel}]` : "";
+        const txt = `↳ +${ad.qty}x ${ad.name}${tag}`;
+        const priceTxt = rupiah(ad.subtotal);
+        mctx.font = `500 ${10.8 * s}px ${sansFont}`;
+        const rw = mctx.measureText(priceTxt).width + 10 * s;
+        return { lines: wrapReceiptLines_(mctx, txt, Math.max(80 * s, contentW - 14 * s - rw)), priceTxt };
       });
-      return { title: grp.title.toUpperCase(), rows };
+
+      mctx.font = `500 ${11 * s}px ${sansFont}`;
+      const noteLines = it.note ? wrapReceiptLines_(mctx, `  * ${it.note}`, contentW - 8 * s) : [];
+      return { leftLines, rightTxt, levelLines, levelPriceTxt, addonRows, noteLines };
     });
+
+    const groupBlocks = [
+      paket.length ? { title: "MENU UTAMA", rows: buildRowsForItems(paket, true) } : null,
+      sharedToppings.length ? { title: "TOPPING PRASMANAN", rows: buildRowsForItems(sharedToppings, false) } : null,
+      minuman.length ? { title: "MINUMAN", rows: buildRowsForItems(minuman, false) } : null,
+      lain.length ? { title: "LAINNYA", rows: buildRowsForItems(lain, false) } : null
+    ].filter(Boolean);
 
     const toppingLevelWrapped = buildToppingLevelRows(order).map(r => {
       mctx.font = `600 ${11.5 * s}px ${sansFont}`;
@@ -976,6 +1056,7 @@
       for (const r of g.rows) {
         h += r.leftLines.length * 18 * s + 2 * s;
         if (r.levelLines.length) h += r.levelLines.length * 16 * s + 2 * s;
+        for (const ad of r.addonRows) h += ad.lines.length * 15 * s + 2 * s;
         if (r.noteLines.length) h += r.noteLines.length * 15 * s + 2 * s;
       }
       h += (i < groupBlocks.length - 1) ? 14 * s : 8 * s;
@@ -998,142 +1079,101 @@
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     const drawDashedLine = (yPos, dash = [6 * s, 4 * s], lineW = 1.2 * s) => {
-      ctx.save();
-      ctx.strokeStyle = "#111111";
-      ctx.lineWidth = lineW;
-      ctx.setLineDash(dash);
-      ctx.beginPath();
-      ctx.moveTo(padX, yPos);
-      ctx.lineTo(width - padX, yPos);
-      ctx.stroke();
-      ctx.restore();
+      ctx.save(); ctx.strokeStyle = "#111111"; ctx.lineWidth = lineW; ctx.setLineDash(dash);
+      ctx.beginPath(); ctx.moveTo(padX, yPos); ctx.lineTo(width - padX, yPos); ctx.stroke(); ctx.restore();
     };
 
     const drawDoubleRule = (yPos) => {
-      ctx.save();
-      ctx.strokeStyle = "#111111";
-      ctx.lineWidth = 1.4 * s;
-      ctx.beginPath();
-      ctx.moveTo(padX, yPos);
-      ctx.lineTo(width - padX, yPos);
-      ctx.moveTo(padX, yPos + 3.2 * s);
-      ctx.lineTo(width - padX, yPos + 3.2 * s);
-      ctx.stroke();
-      ctx.restore();
+      ctx.save(); ctx.strokeStyle = "#111111"; ctx.lineWidth = 1.4 * s;
+      ctx.beginPath(); ctx.moveTo(padX, yPos); ctx.lineTo(width - padX, yPos);
+      ctx.moveTo(padX, yPos + 3.2 * s); ctx.lineTo(width - padX, yPos + 3.2 * s); ctx.stroke(); ctx.restore();
     };
 
     let y = 20 * s;
-    ctx.fillStyle = "#000000";
-    ctx.textAlign = "center";
+    ctx.fillStyle = "#000000"; ctx.textAlign = "center";
     ctx.font = `700 ${17 * s}px ${fontFamily}`;
     ctx.fillText("SEBLAK PRASMANAN GNC", width / 2, y + 14 * s);
     y += 22 * s;
-
-    ctx.font = `600 ${11 * s}px ${sansFont}`;
-    ctx.fillStyle = "#333333";
+    ctx.font = `600 ${11 * s}px ${sansFont}`; ctx.fillStyle = "#333333";
     ctx.fillText("Pesan • Proses • Antar", width / 2, y + 12 * s);
     y += 22 * s;
 
-    drawDashedLine(y);
-    y += 12 * s;
+    drawDashedLine(y); y += 12 * s;
 
     ctx.textAlign = "left";
     const colonX = padX + labelW;
     for (const m of metaWrapped) {
       const lineY = y + 12 * s;
-      ctx.font = `700 ${11.5 * s}px ${sansFont}`;
-      ctx.fillStyle = "#000000";
-      ctx.fillText(m.label, padX, lineY);
-      ctx.fillText(":", colonX, lineY);
-
-      ctx.font = `500 ${11.5 * s}px ${sansFont}`;
-      ctx.fillStyle = "#111111";
+      ctx.font = `700 ${11.5 * s}px ${sansFont}`; ctx.fillStyle = "#000000";
+      ctx.fillText(m.label, padX, lineY); ctx.fillText(":", colonX, lineY);
+      ctx.font = `500 ${11.5 * s}px ${sansFont}`; ctx.fillStyle = "#111111";
       m.lines.forEach((ln, idx) => ctx.fillText(ln, valueX, lineY + idx * 16.5 * s));
       y += Math.max(1, m.lines.length) * 16.5 * s + 3 * s;
     }
 
-    y += 6 * s;
-    drawDashedLine(y);
-    y += 12 * s;
+    y += 6 * s; drawDashedLine(y); y += 12 * s;
 
     for (let i = 0; i < groupBlocks.length; i++) {
       const g = groupBlocks[i];
-      ctx.font = `700 ${11.5 * s}px ${fontFamily}`;
-      ctx.fillStyle = "#000000";
+      ctx.font = `700 ${11.5 * s}px ${fontFamily}`; ctx.fillStyle = "#000000";
       ctx.fillText(`[${g.title}]`, padX, y + 12 * s);
       y += 20 * s;
 
       for (const r of g.rows) {
-        ctx.fillStyle = "#000000";
-        ctx.font = `600 ${12.5 * s}px ${sansFont}`;
+        ctx.fillStyle = "#000000"; ctx.font = `600 ${12.5 * s}px ${sansFont}`;
         r.leftLines.forEach((ln, idx) => {
           const ly = y + 13 * s + idx * 18 * s;
           ctx.fillText(ln, padX, ly);
-          if (idx === 0) {
-            ctx.textAlign = "right";
-            ctx.fillText(r.rightTxt, width - padX, ly);
-            ctx.textAlign = "left";
-          }
+          if (idx === 0) { ctx.textAlign = "right"; ctx.fillText(r.rightTxt, width - padX, ly); ctx.textAlign = "left"; }
         });
         y += r.leftLines.length * 18 * s + 2 * s;
 
         if (r.levelLines.length) {
-          ctx.fillStyle = "#555555";
-          ctx.font = `600 ${11 * s}px ${sansFont}`;
+          ctx.fillStyle = "#555555"; ctx.font = `600 ${11 * s}px ${sansFont}`;
           r.levelLines.forEach((ll, idx) => {
             const ly = y + 12 * s + idx * 16 * s;
             ctx.fillText(ll, padX + 14 * s, ly);
             if (idx === 0 && r.levelPriceTxt) {
-              ctx.fillStyle = "#000000";
-              ctx.textAlign = "right";
-              ctx.fillText(r.levelPriceTxt, width - padX, ly);
-              ctx.textAlign = "left";
-              ctx.fillStyle = "#555555";
+              ctx.fillStyle = "#000000"; ctx.textAlign = "right"; ctx.fillText(r.levelPriceTxt, width - padX, ly);
+              ctx.textAlign = "left"; ctx.fillStyle = "#555555";
             }
           });
           y += r.levelLines.length * 16 * s + 2 * s;
         }
 
+        for (const ad of r.addonRows) {
+          ctx.fillStyle = "#444444"; ctx.font = `500 ${10.8 * s}px ${sansFont}`;
+          ad.lines.forEach((al, idx) => {
+            const ly = y + 11.5 * s + idx * 15 * s;
+            ctx.fillText(al, padX + 14 * s, ly);
+            if (idx === 0) { ctx.textAlign = "right"; ctx.fillText(ad.priceTxt, width - padX, ly); ctx.textAlign = "left"; }
+          });
+          y += ad.lines.length * 15 * s + 2 * s;
+        }
+
         if (r.noteLines.length) {
-          ctx.fillStyle = "#444444";
-          ctx.font = `400 ${11 * s}px ${sansFont}`;
-          for (const nl of r.noteLines) {
-            ctx.fillText(nl, padX, y + 11.5 * s);
-            y += 15 * s;
-          }
+          ctx.fillStyle = "#444444"; ctx.font = `400 ${11 * s}px ${sansFont}`;
+          for (const nl of r.noteLines) { ctx.fillText(nl, padX, y + 11.5 * s); y += 15 * s; }
           y += 2 * s;
         }
       }
 
-      if (i < groupBlocks.length - 1) {
-        y += 4 * s;
-        drawDashedLine(y, [3 * s, 4 * s], 0.9 * s);
-        y += 10 * s;
-      } else {
-        y += 8 * s;
-      }
+      if (i < groupBlocks.length - 1) { y += 4 * s; drawDashedLine(y, [3 * s, 4 * s], 0.9 * s); y += 10 * s; }
+      else y += 8 * s;
     }
 
     if (toppingLevelWrapped.length) {
-      drawDashedLine(y, [3 * s, 4 * s], 0.9 * s);
-      y += 8 * s;
-      ctx.font = `700 ${11 * s}px ${fontFamily}`;
-      ctx.fillStyle = "#000000";
-      ctx.fillText("LEVEL PEDAS", padX, y + 11 * s);
-      y += 16 * s;
-
+      drawDashedLine(y, [3 * s, 4 * s], 0.9 * s); y += 8 * s;
+      ctx.font = `700 ${11 * s}px ${fontFamily}`; ctx.fillStyle = "#000000";
+      ctx.fillText("LEVEL PEDAS", padX, y + 11 * s); y += 16 * s;
       for (const lr of toppingLevelWrapped) {
-        ctx.fillStyle = "#555555";
-        ctx.font = `600 ${11.5 * s}px ${sansFont}`;
+        ctx.fillStyle = "#555555"; ctx.font = `600 ${11.5 * s}px ${sansFont}`;
         lr.lines.forEach((ln, idx) => {
           const ly = y + 12.5 * s + idx * 17.5 * s;
           ctx.fillText(ln, padX + 14 * s, ly);
           if (idx === 0 && lr.priceTxt) {
-            ctx.fillStyle = "#000000";
-            ctx.textAlign = "right";
-            ctx.fillText(lr.priceTxt, width - padX, ly);
-            ctx.textAlign = "left";
-            ctx.fillStyle = "#555555";
+            ctx.fillStyle = "#000000"; ctx.textAlign = "right"; ctx.fillText(lr.priceTxt, width - padX, ly);
+            ctx.textAlign = "left"; ctx.fillStyle = "#555555";
           }
         });
         y += lr.lines.length * 17.5 * s + 2 * s;
@@ -1141,38 +1181,20 @@
       y += 8 * s;
     }
 
-    ctx.fillStyle = "#333333";
-    ctx.font = `600 ${11.5 * s}px ${sansFont}`;
-    ctx.textAlign = "left";
+    ctx.fillStyle = "#333333"; ctx.font = `600 ${11.5 * s}px ${sansFont}`; ctx.textAlign = "left";
     ctx.fillText("Total Item", padX, y + 12 * s);
-    ctx.textAlign = "right";
-    ctx.fillText(`${totalQty} pcs`, width - padX, y + 12 * s);
-    ctx.textAlign = "left";
+    ctx.textAlign = "right"; ctx.fillText(`${totalQty} pcs`, width - padX, y + 12 * s); ctx.textAlign = "left";
     y += 18 * s;
 
-    drawDoubleRule(y);
-    y += 12 * s;
-
-    ctx.fillStyle = "#000000";
-    ctx.font = `900 ${15.5 * s}px ${sansFont}`;
-    ctx.textAlign = "left";
+    drawDoubleRule(y); y += 12 * s;
+    ctx.fillStyle = "#000000"; ctx.font = `900 ${15.5 * s}px ${sansFont}`; ctx.textAlign = "left";
     ctx.fillText("TOTAL", padX, y + 15 * s);
-    ctx.textAlign = "right";
-    ctx.fillText(rupiah(order.total), width - padX, y + 15 * s);
-    ctx.textAlign = "left";
+    ctx.textAlign = "right"; ctx.fillText(rupiah(order.total), width - padX, y + 15 * s); ctx.textAlign = "left";
     y += 28 * s;
 
-    drawDoubleRule(y);
-    y += 14 * s;
-
-    ctx.fillStyle = "#222222";
-    ctx.font = `400 ${11 * s}px ${sansFont}`;
-    ctx.textAlign = "center";
-    for (const fl of footerLines) {
-      ctx.fillText(fl, width / 2, y + 12 * s);
-      y += 16 * s;
-    }
-
+    drawDoubleRule(y); y += 14 * s;
+    ctx.fillStyle = "#222222"; ctx.font = `400 ${11 * s}px ${sansFont}`; ctx.textAlign = "center";
+    for (const fl of footerLines) { ctx.fillText(fl, width / 2, y + 12 * s); y += 16 * s; }
     return canvas;
   }
 
@@ -1274,6 +1296,7 @@
     const selected = items.filter(it => !it.soldOut && cart[it.id] > 0).map(it => ({
       id: it.id, category: it.category, name: it.name, qty: cart[it.id], subtotal: it.price * cart[it.id], note: (itemNotes[it.id] || "").trim()
     }));
+    const paketSlots = getActivePaketSlots();
     const parts = [
       ...calc.paketEntries.map(p => `${p.name}: ${p.levelDisplay}${p.fee > 0 ? ` (${rupiah(p.fee)})` : ""}`),
       ...buildToppingLevelRows(calc).map(r => r.priceTxt ? `${r.label} (${r.priceTxt})` : r.label)
@@ -1281,7 +1304,8 @@
     return {
       orderCode: pendingOrder?.orderCode || buildOrderCode(),
       name, delivery, address, levelSummary: parts.join(" | "),
-      note: document.getElementById("cust-note").value.trim(), payment, selected, ...calc
+      note: document.getElementById("cust-note").value.trim(), payment, selected,
+      paketSlots, toppingTargets: { ...toppingTargets }, ...calc
     };
   }
 
@@ -1321,21 +1345,42 @@
       (order.note ? `<div><strong>Catatan:</strong> ${escapeHtml(order.note)}</div>` : "");
 
     const paketMap = new Map((order.paketEntries || []).map(p => [p.itemId, p]));
-    const grouped = groupOrderItems(order.selected);
-    const listHtml = grouped.map(g => {
-      const rowsHtml = g.items.map(s => {
-        const pkg = g.key === "paket" ? paketMap.get(s.id) : null;
+    const { paket, attachedByItemId, sharedToppings, minuman, lain } = partitionOrderItems(order);
+    const sections = [];
+
+    if (paket.length) {
+      const rowsHtml = paket.map(s => {
+        const pkg = paketMap.get(s.id);
         const levelRowHtml = pkg?.levelDisplay
           ? `<div class="preview-item preview-item-level"><span>Level: ${escapeHtml(pkg.levelDisplay)}</span>${pkg.fee > 0 ? `<strong>${rupiah(pkg.fee)}</strong>` : ""}</div>`
           : "";
+        const addons = attachedByItemId.get(s.id) || [];
+        const addonHtml = addons.map(ad => {
+          const tag = (order.paketSlots || []).length >= 2 && ad.targetLabel ? ` (${escapeHtml(ad.targetLabel)})` : "";
+          return `<div class="preview-addon-line"><span>↳ +${escapeHtml(ad.name)} x${ad.qty}${tag}</span><strong>${rupiah(ad.subtotal)}</strong></div>`;
+        }).join("");
         return (
           `<div class="preview-item"><span>${escapeHtml(s.name)} x${s.qty}</span><strong>${rupiah(s.subtotal)}</strong></div>` +
           levelRowHtml +
+          addonHtml +
           (s.note ? `<div class="preview-item-note">Catatan: ${escapeHtml(s.note)}</div>` : "")
         );
       }).join("");
-      return `<div class="preview-group"><div class="preview-group-title">${escapeHtml(g.title)}</div>${rowsHtml}</div>`;
-    }).join("");
+      sections.push(`<div class="preview-group"><div class="preview-group-title">Menu Utama</div>${rowsHtml}</div>`);
+    }
+
+    const renderSimpleGroup = (title, list) => {
+      if (!list.length) return;
+      const rowsHtml = list.map(s =>
+        `<div class="preview-item"><span>${escapeHtml(s.name)} x${s.qty}</span><strong>${rupiah(s.subtotal)}</strong></div>` +
+        (s.note ? `<div class="preview-item-note">Catatan: ${escapeHtml(s.note)}</div>` : "")
+      ).join("");
+      sections.push(`<div class="preview-group"><div class="preview-group-title">${escapeHtml(title)}</div>${rowsHtml}</div>`);
+    };
+
+    renderSimpleGroup("Topping Prasmanan", sharedToppings);
+    renderSimpleGroup("Minuman", minuman);
+    renderSimpleGroup("Lainnya", lain);
 
     const toppingRows = buildToppingLevelRows(order);
     const levelHtml = toppingRows.length
@@ -1344,7 +1389,7 @@
         }</div>`
       : "";
 
-    document.getElementById("preview-list").innerHTML = listHtml + levelHtml;
+    document.getElementById("preview-list").innerHTML = sections.join("") + levelHtml;
     document.getElementById("preview-total").textContent = rupiah(order.total);
     document.getElementById("preview-modal").classList.add("open");
   }
@@ -1352,7 +1397,7 @@
   function closePreview() { document.getElementById("preview-modal").classList.remove("open"); }
 
   function resetOrderForNextCustomer() {
-    cart = {}; itemNotes = {}; itemLevels = {}; itemLevel3Qty = {}; pendingOrder = null;
+    cart = {}; itemNotes = {}; itemLevels = {}; itemLevel3Qty = {}; toppingTargets = {}; pendingOrder = null;
     categoryCollapsed.paket = false;
     categoryCollapsed.topping = false;
     categoryCollapsed.minuman = false;
@@ -1370,16 +1415,33 @@
     if (!order) return;
     const sep = "────────────────────";
     const paketMap = new Map((order.paketEntries || []).map(p => [p.itemId, p]));
-    const grouped = groupOrderItems(order.selected);
-    const itemsBlock = grouped.map(g => {
-      const lines = g.items.map(s => {
-        const pkg = g.key === "paket" ? paketMap.get(s.id) : null;
+    const { paket, attachedByItemId, sharedToppings, minuman, lain } = partitionOrderItems(order);
+    const blocks = [];
+
+    if (paket.length) {
+      const lines = paket.map(s => {
+        const pkg = paketMap.get(s.id);
         const lvlTxt = pkg?.levelDisplay ? `\n   Level: ${pkg.levelDisplay}${pkg.fee > 0 ? ` (+${rupiah(pkg.fee)})` : ""}` : "";
+        const addons = attachedByItemId.get(s.id) || [];
+        const addonTxt = addons.map(ad => {
+          const tag = (order.paketSlots || []).length >= 2 && ad.targetLabel ? ` [${ad.targetLabel}]` : "";
+          return `\n   ↳ +${ad.name} x${ad.qty}${tag} = ${rupiah(ad.subtotal)}`;
+        }).join("");
         const noteTxt = s.note ? `\n   Catatan: ${s.note}` : "";
-        return `• ${s.name} x${s.qty} = ${rupiah(s.subtotal)}${lvlTxt}${noteTxt}`;
+        return `• ${s.name} x${s.qty} = ${rupiah(s.subtotal)}${lvlTxt}${addonTxt}${noteTxt}`;
       }).join("\n");
-      return `[${g.title.toUpperCase()}]\n${lines}`;
-    }).join("\n\n");
+      blocks.push(`[MENU UTAMA]\n${lines}`);
+    }
+
+    const pushSimpleBlock = (title, list) => {
+      if (!list.length) return;
+      const lines = list.map(s => `• ${s.name} x${s.qty} = ${rupiah(s.subtotal)}${s.note ? `\n   Catatan: ${s.note}` : ""}`).join("\n");
+      blocks.push(`[${title}]\n${lines}`);
+    };
+
+    pushSimpleBlock("TOPPING PRASMANAN", sharedToppings);
+    pushSimpleBlock("MINUMAN", minuman);
+    pushSimpleBlock("LAINNYA", lain);
 
     const toppingRows = buildToppingLevelRows(order);
     const toppingBlock = toppingRows.length
@@ -1399,7 +1461,7 @@
       sep,
       metaLines,
       sep,
-      itemsBlock,
+      blocks.join("\n\n"),
       toppingBlock ? toppingBlock.trimEnd() : "",
       sep,
       `*TOTAL: ${rupiah(order.total)}*`,
