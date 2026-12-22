@@ -48,6 +48,7 @@
     .card.field-error-flash,
     .level-subcard.field-error-flash,
     .item-level-box.field-error-flash,
+    .topping-target-row.field-error-flash,
     .form-group.field-error-flash input,
     .form-group.field-error-flash textarea,
     .form-group.field-error-flash select {
@@ -110,13 +111,15 @@
 
     .topping-target-row {
       display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-      margin-top: 7px; font-size: 0.76rem; color: var(--muted); font-weight: 600;
+      margin-top: 7px; padding: 6px 8px; border-radius: 8px;
+      border: 1px solid #fecaca; background: #fff5f5;
+      font-size: 0.76rem; color: var(--primary-dark); font-weight: 700;
     }
     .topping-target-select {
-      padding: 5px 8px; border-radius: 7px; border: 1px solid #fecaca;
-      background: #fff5f5; color: var(--primary-dark); font-size: 0.76rem; font-weight: 700;
+      padding: 5px 8px; border-radius: 7px; border: 1px solid var(--border);
+      background: #fff; color: var(--text); font-size: 0.76rem; font-weight: 700;
     }
-    .topping-target-select:focus { outline: none; border-color: var(--primary); background: #fff; }
+    .topping-target-select:focus { outline: none; border-color: var(--primary); }
 
     .item-level-box {
       margin-top: 8px; padding: 8px 10px; border-radius: 8px;
@@ -700,11 +703,11 @@
   function resolveToppingTarget(toppingId, slots, targetMap = toppingTargets) {
     if (!slots || !slots.length) return { mode: "none", slot: null };
     if (slots.length === 1) return { mode: "slot", slot: slots[0] };
-    const saved = targetMap[toppingId] || "auto";
+    const saved = targetMap[toppingId] || "";
     if (saved === "shared") return { mode: "shared", slot: null };
     const found = slots.find(s => s.key === saved);
     if (found) return { mode: "slot", slot: found };
-    return { mode: "shared", slot: null };
+    return { mode: "unset", slot: null };
   }
 
   function renderAll() {
@@ -734,10 +737,10 @@
             LEVEL_OPTIONS.map(opt => `<button type="button" class="item-level-btn ${currentLvl === opt.value ? "active" : ""}" onclick="setItemLevel('${escapeHtml(item.id)}','${escapeHtml(opt.value)}')">${opt.label}</button>`).join("")
           }</div>${lvl3QtyHtml}</div>`
         : "";
-      const savedTarget = toppingTargets[item.id] || "auto";
+      const savedTarget = toppingTargets[item.id] || "";
       const targetHtml = (showTarget && qty > 0 && !item.soldOut && paketSlots.length >= 2)
-        ? `<div class="topping-target-row"><span>Untuk:</span><select class="topping-target-select" onchange="toppingTargets['${escapeHtml(item.id)}']=this.value">` +
-          `<option value="auto" ${savedTarget === "auto" ? "selected" : ""}>-- Pilih paket --</option>` +
+        ? `<div class="topping-target-row" data-topping-target-id="${escapeHtml(item.id)}"><span>Untuk *:</span><select class="topping-target-select" onchange="toppingTargets['${escapeHtml(item.id)}']=this.value">` +
+          `<option value="" ${!savedTarget ? "selected" : ""} disabled>-- Pilih paket --</option>` +
           paketSlots.map(s => `<option value="${escapeHtml(s.key)}" ${savedTarget === s.key ? "selected" : ""}>${escapeHtml(s.label)}</option>`).join("") +
           `<option value="shared" ${savedTarget === "shared" ? "selected" : ""}>Umum / Campur</option>` +
           `</select></div>`
@@ -1226,7 +1229,7 @@
       categoryCollapsed[categoryKey] = false;
       updateAllCategoryToggles();
     }
-    const flashEl = targetEl?.closest?.(".item-level-box, .level-subcard, .form-group, .card") || targetEl;
+    const flashEl = targetEl?.closest?.(".topping-target-row, .item-level-box, .level-subcard, .form-group, .card") || targetEl;
     if (flashEl) {
       flashEl.classList.remove("field-error-flash");
       void flashEl.offsetWidth;
@@ -1255,6 +1258,18 @@
         );
         focusMissingField(row?.querySelector(".item-level-box") || document.getElementById("paket-list"), `Pilih level pedas untuk ${p.name}.`, "paket");
         return null;
+      }
+    }
+    const paketSlots = getActivePaketSlots();
+    if (paketSlots.length >= 2) {
+      for (const it of items) {
+        if (it.soldOut || !it.category.includes("topping") || !(cart[it.id] > 0)) continue;
+        const target = toppingTargets[it.id] || "";
+        if (!target || target === "auto") {
+          const row = document.querySelector(`[data-topping-target-id="${CSS.escape(it.id)}"]`);
+          focusMissingField(row?.querySelector("select") || row || document.getElementById("topping-list"), `Pilih tujuan paket/porsi untuk topping ${it.name}.`, "topping");
+          return null;
+        }
       }
     }
     if (calc.menuUtamaTotal === 0 && calc.toppingTotal > 0 && !calc.toppingLevelVal) {
@@ -1296,7 +1311,6 @@
     const selected = items.filter(it => !it.soldOut && cart[it.id] > 0).map(it => ({
       id: it.id, category: it.category, name: it.name, qty: cart[it.id], subtotal: it.price * cart[it.id], note: (itemNotes[it.id] || "").trim()
     }));
-    const paketSlots = getActivePaketSlots();
     const parts = [
       ...calc.paketEntries.map(p => `${p.name}: ${p.levelDisplay}${p.fee > 0 ? ` (${rupiah(p.fee)})` : ""}`),
       ...buildToppingLevelRows(calc).map(r => r.priceTxt ? `${r.label} (${r.priceTxt})` : r.label)
