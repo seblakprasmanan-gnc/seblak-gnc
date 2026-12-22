@@ -224,6 +224,15 @@
       padding: 4px 8px; border-radius: 4px; margin-bottom: 4px;
     }
     .preview-item { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; }
+    .preview-item-level {
+      padding-left: 14px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .preview-item-level strong {
+      color: var(--text);
+      font-size: 0.84rem;
+    }
     .preview-item-note { font-size: 0.78rem; color: var(--muted); padding: 0 0 6px 8px; }
     .preview-level-section {
       margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border);
@@ -233,9 +242,10 @@
       color: var(--text); margin-bottom: 4px;
     }
     .preview-level-row {
-      display: flex; justify-content: space-between; gap: 10px; padding: 3px 0 3px 10px;
-      font-size: 0.85rem;
+      display: flex; justify-content: space-between; gap: 10px; padding: 3px 0 3px 14px;
+      font-size: 0.84rem; color: var(--muted);
     }
+    .preview-level-row strong { color: var(--text); }
     .preview-total {
       display: flex; justify-content: space-between; font-size: 1.05rem; font-weight: 800;
       color: var(--primary-dark); margin-bottom: 12px;
@@ -873,7 +883,7 @@
           levelPriceTxt = pkg.fee > 0 ? rupiah(pkg.fee) : "";
           mctx.font = `600 ${11 * s}px ${sansFont}`;
           const lvlRightW = levelPriceTxt ? mctx.measureText(levelPriceTxt).width + 12 * s : 0;
-          levelLines = wrapReceiptLines_(mctx, `  Level: ${pkg.level}`, Math.max(80 * s, contentW - 8 * s - lvlRightW));
+          levelLines = wrapReceiptLines_(mctx, `Level: ${pkg.level}`, Math.max(80 * s, contentW - 14 * s - lvlRightW));
         }
 
         mctx.font = `500 ${11 * s}px ${sansFont}`;
@@ -887,7 +897,7 @@
       mctx.font = `600 ${11.5 * s}px ${sansFont}`;
       const rightW = r.priceTxt ? mctx.measureText(r.priceTxt).width + 12 * s : 0;
       return {
-        lines: wrapReceiptLines_(mctx, r.label, Math.max(80 * s, contentW - 10 * s - rightW)),
+        lines: wrapReceiptLines_(mctx, r.label, Math.max(80 * s, contentW - 14 * s - rightW)),
         priceTxt: r.priceTxt
       };
     });
@@ -1016,15 +1026,17 @@
         y += r.leftLines.length * 18 * s + 2 * s;
 
         if (r.levelLines.length) {
-          ctx.fillStyle = "#222222";
+          ctx.fillStyle = "#555555";
           ctx.font = `600 ${11 * s}px ${sansFont}`;
           r.levelLines.forEach((ll, idx) => {
             const ly = y + 12 * s + idx * 16 * s;
-            ctx.fillText(ll, padX, ly);
+            ctx.fillText(ll, padX + 14 * s, ly);
             if (idx === 0 && r.levelPriceTxt) {
+              ctx.fillStyle = "#000000";
               ctx.textAlign = "right";
               ctx.fillText(r.levelPriceTxt, width - padX, ly);
               ctx.textAlign = "left";
+              ctx.fillStyle = "#555555";
             }
           });
           y += r.levelLines.length * 16 * s + 2 * s;
@@ -1059,15 +1071,17 @@
       y += 16 * s;
 
       for (const lr of toppingLevelWrapped) {
-        ctx.fillStyle = "#111111";
+        ctx.fillStyle = "#555555";
         ctx.font = `600 ${11.5 * s}px ${sansFont}`;
         lr.lines.forEach((ln, idx) => {
           const ly = y + 12.5 * s + idx * 17.5 * s;
-          ctx.fillText(ln, padX + 10 * s, ly);
+          ctx.fillText(ln, padX + 14 * s, ly);
           if (idx === 0 && lr.priceTxt) {
+            ctx.fillStyle = "#000000";
             ctx.textAlign = "right";
             ctx.fillText(lr.priceTxt, width - padX, ly);
             ctx.textAlign = "left";
+            ctx.fillStyle = "#555555";
           }
         });
         y += lr.lines.length * 17.5 * s + 2 * s;
@@ -1215,7 +1229,7 @@
       const rowsHtml = g.items.map(s => {
         const pkg = g.key === "paket" ? paketMap.get(s.id) : null;
         const levelRowHtml = pkg?.level
-          ? `<div class="preview-item"><span>Level: ${escapeHtml(pkg.level)}</span>${pkg.fee > 0 ? `<strong>${rupiah(pkg.fee)}</strong>` : ""}</div>`
+          ? `<div class="preview-item preview-item-level"><span>Level: ${escapeHtml(pkg.level)}</span>${pkg.fee > 0 ? `<strong>${rupiah(pkg.fee)}</strong>` : ""}</div>`
           : "";
         return (
           `<div class="preview-item"><span>${escapeHtml(s.name)} x${s.qty}</span><strong>${rupiah(s.subtotal)}</strong></div>` +
