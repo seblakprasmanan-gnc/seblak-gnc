@@ -848,7 +848,7 @@
       h += (i < groupBlocks.length - 1) ? 14 * s : 8 * s;
     }
 
-    h += 18 * s; // Total Item
+    h += 18 * s;
     h += 14 * s;
     h += 30 * s;
     h += 14 * s;
@@ -1095,10 +1095,29 @@
 
     pendingOrder = order;
     document.getElementById("preview-meta").innerHTML =
-      `<div><strong>No. Struk:</strong> ${escapeHtml(order.orderCode)}</div><div><strong>Nama:</strong> ${escapeHtml(order.name)}</div><div><strong>Pengambilan:</strong> ${escapeHtml(order.delivery)}</div>${order.delivery.includes("Delivery") ? `<div><strong>Alamat:</strong> ${escapeHtml(order.address)}</div>` : ""}<div><strong>Pembayaran:</strong> ${escapeHtml(order.payment)}</div>`;
-    document.getElementById("preview-list").innerHTML = groupOrderItems(order.selected).map(g =>
-      `<div class="preview-group"><div class="preview-group-title">${escapeHtml(g.title)}</div>${g.items.map(s => `<div class="preview-item"><span>${escapeHtml(s.name)} x${s.qty}</span><strong>${rupiah(s.subtotal)}</strong></div>`).join("")}</div>`
-    ).join("");
+      `<div><strong>No. Struk:</strong> ${escapeHtml(order.orderCode)}</div>` +
+      `<div><strong>Nama:</strong> ${escapeHtml(order.name)}</div>` +
+      `<div><strong>Pengambilan:</strong> ${escapeHtml(order.delivery)}</div>` +
+      (order.delivery.includes("Delivery") ? `<div><strong>Alamat:</strong> ${escapeHtml(order.address)}</div>` : "") +
+      (order.level ? `<div><strong>Level Pedas:</strong> ${escapeHtml(order.level)}</div>` : "") +
+      `<div><strong>Pembayaran:</strong> ${escapeHtml(order.payment)}</div>` +
+      (order.note ? `<div><strong>Catatan:</strong> ${escapeHtml(order.note)}</div>` : "");
+
+    const grouped = groupOrderItems(order.selected);
+    const feeAnchor = grouped.find(g => g.key === "paket")?.key
+      || grouped.find(g => g.key === "topping")?.key
+      || grouped[0]?.key || "";
+
+    document.getElementById("preview-list").innerHTML = grouped.map(g => {
+      const rowsHtml = g.items.map(s =>
+        `<div class="preview-item"><span>${escapeHtml(s.name)} x${s.qty}</span><strong>${rupiah(s.subtotal)}</strong></div>` +
+        (s.note ? `<div class="preview-item-note">Catatan: ${escapeHtml(s.note)}</div>` : "")
+      ).join("");
+      const feeHtml = (g.key === feeAnchor && order.levelFee > 0)
+        ? `<div class="preview-item"><span>Biaya Level 3</span><strong>${rupiah(order.levelFee)}</strong></div>`
+        : "";
+      return `<div class="preview-group"><div class="preview-group-title">${escapeHtml(g.title)}</div>${rowsHtml}${feeHtml}</div>`;
+    }).join("");
     document.getElementById("preview-total").textContent = rupiah(order.total);
     document.getElementById("preview-modal").classList.add("open");
   }
