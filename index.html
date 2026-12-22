@@ -1368,17 +1368,44 @@
   async function checkoutWA() {
     const order = collectOrder() || pendingOrder;
     if (!order) return;
+    const sep = "────────────────────";
     const paketMap = new Map((order.paketEntries || []).map(p => [p.itemId, p]));
-    const itemLines = order.selected.map(s => {
-      const pkg = s.category.includes("paket") ? paketMap.get(s.id) : null;
-      const lvlTxt = pkg?.levelDisplay ? `\n  Level: ${pkg.levelDisplay}${pkg.fee > 0 ? ` = ${rupiah(pkg.fee)}` : ""}` : "";
-      return `- ${s.name} x${s.qty} = ${rupiah(s.subtotal)}${lvlTxt}`;
-    }).join("\n");
+    const grouped = groupOrderItems(order.selected);
+    const itemsBlock = grouped.map(g => {
+      const lines = g.items.map(s => {
+        const pkg = g.key === "paket" ? paketMap.get(s.id) : null;
+        const lvlTxt = pkg?.levelDisplay ? `\n   Level: ${pkg.levelDisplay}${pkg.fee > 0 ? ` (+${rupiah(pkg.fee)})` : ""}` : "";
+        const noteTxt = s.note ? `\n   Catatan: ${s.note}` : "";
+        return `• ${s.name} x${s.qty} = ${rupiah(s.subtotal)}${lvlTxt}${noteTxt}`;
+      }).join("\n");
+      return `[${g.title.toUpperCase()}]\n${lines}`;
+    }).join("\n\n");
+
     const toppingRows = buildToppingLevelRows(order);
     const toppingBlock = toppingRows.length
-      ? `\nLevel Pedas:\n${toppingRows.map(r => `  - ${r.label}${r.priceTxt ? ` = ${r.priceTxt}` : ""}`).join("\n")}`
+      ? `${sep}\n*LEVEL PEDAS*\n${toppingRows.map(r => `• ${r.label}${r.priceTxt ? ` (+${r.priceTxt})` : ""}`).join("\n")}\n`
       : "";
-    const msg = `*PESANAN SEBLAK PRASMANAN GNC*\nNo. Struk: ${order.orderCode}\nNama: ${order.name}\nPengambilan: ${order.delivery}\n${order.delivery.includes("Delivery") ? `Alamat: ${order.address}\n` : ""}${itemLines}${toppingBlock}\n*Total: ${rupiah(order.total)}*\nPembayaran: ${order.payment}`;
+
+    const metaLines = [
+      `No. Struk: ${order.orderCode}`,
+      `Nama: ${order.name}`,
+      `Pengambilan: ${order.delivery}`,
+      ...(order.delivery.includes("Delivery") ? [`Alamat: ${order.address}`] : []),
+      ...(order.note ? [`Catatan: ${order.note}`] : [])
+    ].join("\n");
+
+    const msg = [
+      `*PESANAN SEBLAK PRASMANAN GNC*`,
+      sep,
+      metaLines,
+      sep,
+      itemsBlock,
+      toppingBlock ? toppingBlock.trimEnd() : "",
+      sep,
+      `*TOTAL: ${rupiah(order.total)}*`,
+      `Pembayaran: ${order.payment}`
+    ].filter(Boolean).join("\n");
+
     if (AUTO_DOWNLOAD_PNG_ON_WA) downloadReceiptPNG(order);
     await logOrderToSheet(order);
     const waUrl = `https://wa.me/${NOMOR_WA_TOKO}?text=${encodeURIComponent(msg)}`;
