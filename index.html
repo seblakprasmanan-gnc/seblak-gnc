@@ -304,10 +304,10 @@
 
   <div class="card">
     <div class="card-header card-header--interactive" role="button" tabindex="0" aria-expanded="true" aria-controls="minuman-body" onclick="toggleCategoryCard('minuman')" onkeydown="handleCategoryHeaderKeydown(event, 'minuman')">
-      <h2 class="card-title">Minuman Segar</h2>
+      <h2 class="card-title">Minuman</h2>
       <div class="category-header-actions">
         <span class="category-count-badge" id="minuman-count-badge" style="display:none;"></span>
-        <button type="button" class="btn-toggle-card is-open" id="btn-toggle-minuman" aria-expanded="true" aria-controls="minuman-body" aria-label="Tutup Minuman Segar" title="Tutup Minuman Segar" onclick="event.stopPropagation(); toggleCategoryCard('minuman')">
+        <button type="button" class="btn-toggle-card is-open" id="btn-toggle-minuman" aria-expanded="true" aria-controls="minuman-body" aria-label="Tutup Minuman" title="Tutup Minuman" onclick="event.stopPropagation(); toggleCategoryCard('minuman')">
           <svg class="toggle-chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
         </button>
       </div>
@@ -445,7 +445,7 @@
   const CATEGORY_META = {
     paket: { label: "Paket / Menu Utama", match: cat => cat.includes("paket") },
     topping: { label: "Topping Prasmanan", match: cat => cat.includes("topping") },
-    minuman: { label: "Minuman Segar", match: cat => cat.includes("minuman") }
+    minuman: { label: "Minuman", match: cat => cat.includes("minuman") }
   };
 
   const rupiah = n => "Rp " + Number(n || 0).toLocaleString("id-ID");
@@ -712,9 +712,14 @@
     return [
       { key: "paket", title: "Menu Utama", items: paket },
       { key: "topping", title: "Topping Prasmanan", items: topping },
-      { key: "minuman", title: "Minuman Segar", items: minuman },
+      { key: "minuman", title: "Minuman", items: minuman },
       { key: "lain", title: "Lainnya", items: lain }
     ].filter(g => g.items.length > 0);
+  }
+
+  function formatLevelLabel_(rawLevel) {
+    const cleaned = String(rawLevel || "").trim().replace(/^level\s+/i, "");
+    return cleaned ? `Level: ${cleaned}` : "";
   }
 
   function wrapReceiptLines_(ctx, text, maxWidth) {
@@ -769,7 +774,7 @@
       ...(order.note ? [["Catatan", order.note]] : [])
     ];
 
-    const labelW = 78 * s;
+    const labelW = 66 * s;
     const valueX = padX + labelW + 8 * s;
     const valueW = Math.max(80 * s, padX + contentW - valueX);
 
@@ -779,10 +784,14 @@
       lines: wrapReceiptLines_(mctx, v, valueW)
     }));
 
-    const grouped = groupOrderItems(order.selected || []);
+    const selected = order.selected || [];
+    const totalQty = selected.reduce((acc, it) => acc + Number(it.qty || 0), 0);
+    const grouped = groupOrderItems(selected);
     const levelAnchor = grouped.find(g => g.key === "paket")?.key
       || grouped.find(g => g.key === "topping")?.key
       || grouped[0]?.key || "";
+
+    const levelText = formatLevelLabel_(order.level);
 
     const groupBlocks = grouped.map(grp => {
       const rows = grp.items.map(it => {
@@ -795,9 +804,9 @@
         const noteLines = it.note ? wrapReceiptLines_(mctx, `  * ${it.note}`, contentW - 8 * s) : [];
         return { leftLines, rightTxt, noteLines };
       });
-      const showLevel = grp.key === levelAnchor && Boolean(order.level);
+      const showLevel = grp.key === levelAnchor && Boolean(levelText);
       mctx.font = `600 ${11.5 * s}px ${sansFont}`;
-      const levelLines = showLevel ? wrapReceiptLines_(mctx, `Level: ${order.level}`, contentW - 8 * s) : [];
+      const levelLines = showLevel ? wrapReceiptLines_(mctx, levelText, contentW - 12 * s) : [];
       const hasFee = showLevel && Number(order.levelFee || 0) > 0;
       return {
         title: grp.title.toUpperCase(),
@@ -827,7 +836,8 @@
     for (const m of metaWrapped) h += Math.max(1, m.lines.length) * 16.5 * s + 3 * s;
     h += 16 * s;
 
-    for (const g of groupBlocks) {
+    for (let i = 0; i < groupBlocks.length; i++) {
+      const g = groupBlocks[i];
       h += 20 * s;
       for (const r of g.rows) {
         h += r.leftLines.length * 18 * s + 2 * s;
@@ -835,9 +845,10 @@
       }
       if (g.levelLines.length) h += g.levelLines.length * 17 * s + 2 * s;
       if (g.hasFee) h += 19 * s;
-      h += 10 * s;
+      h += (i < groupBlocks.length - 1) ? 14 * s : 8 * s;
     }
 
+    h += 18 * s; // Total Item
     h += 14 * s;
     h += 30 * s;
     h += 14 * s;
@@ -910,7 +921,8 @@
     drawDashedLine(y);
     y += 12 * s;
 
-    for (const g of groupBlocks) {
+    for (let i = 0; i < groupBlocks.length; i++) {
+      const g = groupBlocks[i];
       ctx.font = `700 ${11.5 * s}px ${fontFamily}`;
       ctx.fillStyle = "#000000";
       ctx.fillText(`[${g.title}]`, padX, y + 12 * s);
@@ -945,21 +957,37 @@
         ctx.fillStyle = "#000000";
         ctx.font = `600 ${11.5 * s}px ${sansFont}`;
         for (const ll of g.levelLines) {
-          ctx.fillText(ll, padX + 4 * s, y + 12.5 * s);
+          ctx.fillText(ll, padX + 10 * s, y + 12.5 * s);
           y += 17 * s;
         }
       }
       if (g.hasFee) {
-        ctx.fillStyle = "#111111";
-        ctx.font = `500 ${12 * s}px ${sansFont}`;
-        ctx.fillText("Biaya Level 3", padX, y + 13 * s);
+        ctx.fillStyle = "#222222";
+        ctx.font = `500 ${11.5 * s}px ${sansFont}`;
+        ctx.fillText("  Biaya Level 3", padX + 10 * s, y + 13 * s);
         ctx.textAlign = "right";
         ctx.fillText(g.feeTxt, width - padX, y + 13 * s);
         ctx.textAlign = "left";
         y += 19 * s;
       }
-      y += 8 * s;
+
+      if (i < groupBlocks.length - 1) {
+        y += 4 * s;
+        drawDashedLine(y, [3 * s, 4 * s], 0.9 * s);
+        y += 10 * s;
+      } else {
+        y += 8 * s;
+      }
     }
+
+    ctx.fillStyle = "#333333";
+    ctx.font = `600 ${11.5 * s}px ${sansFont}`;
+    ctx.textAlign = "left";
+    ctx.fillText("Total Item", padX, y + 12 * s);
+    ctx.textAlign = "right";
+    ctx.fillText(`${totalQty} pcs`, width - padX, y + 12 * s);
+    ctx.textAlign = "left";
+    y += 18 * s;
 
     drawDoubleRule(y);
     y += 12 * s;
