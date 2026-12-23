@@ -501,7 +501,7 @@
   const MIN_TOPPING_AREA_GNC = 15000;
   const MIN_TOPPING_LUAR_GNC = 18000;
   const AUTO_DOWNLOAD_PNG_ON_WA = true;
-  const RECEIPT_CARD_BASE_PX = 384;
+  const RECEIPT_CARD_BASE_PX = 312;
   const RECEIPT_SCALE = 3;
 
   const LEVEL_OPTIONS = [
@@ -1001,7 +1001,7 @@
     order.orderCode = order.orderCode || buildOrderCode();
     const s = RECEIPT_SCALE;
     const width = RECEIPT_CARD_BASE_PX * s;
-    const padX = 18 * s;
+    const padX = 14 * s;
     const contentW = width - padX * 2;
     const fontFamily = '"Courier New", Courier, monospace';
     const sansFont = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
@@ -1021,9 +1021,9 @@
       ...(order.note ? [["Catatan", order.note]] : [])
     ];
 
-    const labelW = 66 * s;
-    const valueX = padX + labelW + 8 * s;
-    const valueW = Math.max(80 * s, padX + contentW - valueX);
+    const labelW = 58 * s;
+    const valueX = padX + labelW + 6 * s;
+    const valueW = Math.max(72 * s, padX + contentW - valueX);
 
     mctx.font = `600 ${11.5 * s}px ${sansFont}`;
     const metaWrapped = metaRows.map(([k, v]) => ({
@@ -1039,9 +1039,9 @@
     const buildRowsForItems = (list, isPaket) => list.map(it => {
       const leftTxt = `${it.qty}x ${it.name}`;
       const rightTxt = rupiah(it.subtotal);
-      mctx.font = `700 ${12.5 * s}px ${sansFont}`;
-      const rightW = mctx.measureText(rightTxt).width + 12 * s;
-      const leftLines = wrapReceiptLines_(mctx, leftTxt, Math.max(80 * s, contentW - rightW));
+      mctx.font = `700 ${12 * s}px ${sansFont}`;
+      const rightW = mctx.measureText(rightTxt).width + 10 * s;
+      const leftLines = wrapReceiptLines_(mctx, leftTxt, Math.max(72 * s, contentW - rightW));
 
       const pkg = isPaket ? paketMap.get(it.id) : null;
       const slotBlocks = [];
@@ -1054,26 +1054,26 @@
           const slotKey = `${it.id}#${idx + 1}`;
           const fee = String(lv).includes("Level 3") ? LEVEL3_FEE : 0;
           const feeTxt = fee > 0 ? rupiah(fee) : "";
-          mctx.font = `600 ${11 * s}px ${sansFont}`;
-          const rw = feeTxt ? mctx.measureText(feeTxt).width + 12 * s : 0;
-          const slotLines = wrapReceiptLines_(mctx, `Porsi #${idx + 1}: ${lv || "-"}`, Math.max(80 * s, contentW - 14 * s - rw));
+          mctx.font = `600 ${10.8 * s}px ${sansFont}`;
+          const rw = feeTxt ? mctx.measureText(feeTxt).width + 10 * s : 0;
+          const slotLines = wrapReceiptLines_(mctx, `Porsi #${idx + 1}: ${lv || "-"}`, Math.max(72 * s, contentW - 10 * s - rw));
 
           const slotAddons = (attachedBySlotKey.get(slotKey) || []).map(ad => {
             const txt = `↳ +${ad.qty}x ${ad.name}`;
             const priceTxt = rupiah(ad.subtotal);
-            mctx.font = `500 ${10.8 * s}px ${sansFont}`;
+            mctx.font = `500 ${10.5 * s}px ${sansFont}`;
             const arw = mctx.measureText(priceTxt).width + 10 * s;
-            return { lines: wrapReceiptLines_(mctx, txt, Math.max(80 * s, contentW - 22 * s - arw)), priceTxt };
+            return { lines: wrapReceiptLines_(mctx, txt, Math.max(72 * s, contentW - 18 * s - arw)), priceTxt };
           });
           slotBlocks.push({ slotLines, feeTxt, slotAddons });
         });
       } else {
         levelRows = isPaket
           ? buildPaketLevelLines(pkg).map(lr => {
-              mctx.font = `600 ${11 * s}px ${sansFont}`;
-              const rw = lr.priceTxt ? mctx.measureText(lr.priceTxt).width + 12 * s : 0;
+              mctx.font = `600 ${10.8 * s}px ${sansFont}`;
+              const rw = lr.priceTxt ? mctx.measureText(lr.priceTxt).width + 10 * s : 0;
               return {
-                lines: wrapReceiptLines_(mctx, lr.label, Math.max(80 * s, contentW - 14 * s - rw)),
+                lines: wrapReceiptLines_(mctx, lr.label, Math.max(72 * s, contentW - 10 * s - rw)),
                 priceTxt: lr.priceTxt
               };
             })
@@ -1082,14 +1082,14 @@
         addonRows = addons.map(ad => {
           const txt = `↳ +${ad.qty}x ${ad.name}`;
           const priceTxt = rupiah(ad.subtotal);
-          mctx.font = `500 ${10.8 * s}px ${sansFont}`;
+          mctx.font = `500 ${10.5 * s}px ${sansFont}`;
           const rw = mctx.measureText(priceTxt).width + 10 * s;
-          return { lines: wrapReceiptLines_(mctx, txt, Math.max(80 * s, contentW - 14 * s - rw)), priceTxt };
+          return { lines: wrapReceiptLines_(mctx, txt, Math.max(72 * s, contentW - 10 * s - rw)), priceTxt };
         });
       }
 
-      mctx.font = `500 ${11 * s}px ${sansFont}`;
-      const noteLines = it.note ? wrapReceiptLines_(mctx, `  * ${it.note}`, contentW - 8 * s) : [];
+      mctx.font = `500 ${10.5 * s}px ${sansFont}`;
+      const noteLines = it.note ? wrapReceiptLines_(mctx, `  * ${it.note}`, contentW - 6 * s) : [];
       return { leftLines, rightTxt, slotBlocks, levelRows, addonRows, noteLines };
     });
 
@@ -1101,10 +1101,10 @@
     ].filter(Boolean);
 
     const toppingLevelWrapped = buildToppingLevelRows(order).map(r => {
-      mctx.font = `600 ${11.5 * s}px ${sansFont}`;
-      const rightW = r.priceTxt ? mctx.measureText(r.priceTxt).width + 12 * s : 0;
+      mctx.font = `600 ${11 * s}px ${sansFont}`;
+      const rightW = r.priceTxt ? mctx.measureText(r.priceTxt).width + 10 * s : 0;
       return {
-        lines: wrapReceiptLines_(mctx, r.label, Math.max(80 * s, contentW - 14 * s - rightW)),
+        lines: wrapReceiptLines_(mctx, r.label, Math.max(72 * s, contentW - 10 * s - rightW)),
         priceTxt: r.priceTxt
       };
     });
@@ -1117,37 +1117,37 @@
           : "Pembayaran tunai / COD saat pesanan diterima."),
       "Simpan struk ini sebagai bukti pesanan."
     ].flatMap(line => {
-      mctx.font = `500 ${11 * s}px ${sansFont}`;
+      mctx.font = `500 ${10.5 * s}px ${sansFont}`;
       return wrapReceiptLines_(mctx, line, contentW);
     });
 
     let h = 18 * s + 24 * s + 18 * s + 18 * s;
-    for (const m of metaWrapped) h += Math.max(1, m.lines.length) * 16.5 * s + 3 * s;
+    for (const m of metaWrapped) h += Math.max(1, m.lines.length) * 16 * s + 3 * s;
     h += 16 * s;
 
     for (let i = 0; i < groupBlocks.length; i++) {
       const g = groupBlocks[i];
       h += 20 * s;
       for (const r of g.rows) {
-        h += r.leftLines.length * 18 * s + 2 * s;
+        h += r.leftLines.length * 17.5 * s + 2 * s;
         for (const sb of r.slotBlocks) {
-          h += sb.slotLines.length * 16 * s + 2 * s;
-          for (const ad of sb.slotAddons) h += ad.lines.length * 15 * s + 2 * s;
+          h += sb.slotLines.length * 15.5 * s + 2 * s;
+          for (const ad of sb.slotAddons) h += ad.lines.length * 14.5 * s + 2 * s;
         }
-        for (const lr of r.levelRows) h += lr.lines.length * 16 * s + 2 * s;
-        for (const ad of r.addonRows) h += ad.lines.length * 15 * s + 2 * s;
-        if (r.noteLines.length) h += r.noteLines.length * 15 * s + 2 * s;
+        for (const lr of r.levelRows) h += lr.lines.length * 15.5 * s + 2 * s;
+        for (const ad of r.addonRows) h += ad.lines.length * 14.5 * s + 2 * s;
+        if (r.noteLines.length) h += r.noteLines.length * 14.5 * s + 2 * s;
       }
       h += (i < groupBlocks.length - 1) ? 14 * s : 8 * s;
     }
 
     if (toppingLevelWrapped.length) {
       h += 24 * s;
-      for (const lr of toppingLevelWrapped) h += lr.lines.length * 17.5 * s + 2 * s;
+      for (const lr of toppingLevelWrapped) h += lr.lines.length * 17 * s + 2 * s;
       h += 10 * s;
     }
 
-    h += 18 * s + 14 * s + 30 * s + 14 * s + footerLines.length * 16 * s + 22 * s;
+    h += 18 * s + 14 * s + 30 * s + 14 * s + footerLines.length * 15.5 * s + 22 * s;
 
     const canvas = document.createElement("canvas");
     canvas.width = width;
@@ -1170,92 +1170,92 @@
 
     let y = 20 * s;
     ctx.fillStyle = "#000000"; ctx.textAlign = "center";
-    ctx.font = `700 ${17 * s}px ${fontFamily}`;
-    ctx.fillText("SEBLAK PRASMANAN GNC", width / 2, y + 14 * s);
-    y += 22 * s;
-    ctx.font = `600 ${11 * s}px ${sansFont}`; ctx.fillStyle = "#333333";
-    ctx.fillText("Pesan • Proses • Antar", width / 2, y + 12 * s);
-    y += 22 * s;
+    ctx.font = `700 ${15.5 * s}px ${fontFamily}`;
+    ctx.fillText("SEBLAK PRASMANAN GNC", width / 2, y + 13.5 * s);
+    y += 21 * s;
+    ctx.font = `600 ${10.5 * s}px ${sansFont}`; ctx.fillStyle = "#333333";
+    ctx.fillText("Pesan • Proses • Antar", width / 2, y + 11.5 * s);
+    y += 21 * s;
 
     drawDashedLine(y); y += 12 * s;
 
     ctx.textAlign = "left";
     const colonX = padX + labelW;
     for (const m of metaWrapped) {
-      const lineY = y + 12 * s;
-      ctx.font = `700 ${11.5 * s}px ${sansFont}`; ctx.fillStyle = "#000000";
+      const lineY = y + 11.5 * s;
+      ctx.font = `700 ${11 * s}px ${sansFont}`; ctx.fillStyle = "#000000";
       ctx.fillText(m.label, padX, lineY); ctx.fillText(":", colonX, lineY);
-      ctx.font = `500 ${11.5 * s}px ${sansFont}`; ctx.fillStyle = "#111111";
-      m.lines.forEach((ln, idx) => ctx.fillText(ln, valueX, lineY + idx * 16.5 * s));
-      y += Math.max(1, m.lines.length) * 16.5 * s + 3 * s;
+      ctx.font = `500 ${11 * s}px ${sansFont}`; ctx.fillStyle = "#111111";
+      m.lines.forEach((ln, idx) => ctx.fillText(ln, valueX, lineY + idx * 16 * s));
+      y += Math.max(1, m.lines.length) * 16 * s + 3 * s;
     }
 
     y += 6 * s; drawDashedLine(y); y += 12 * s;
 
     for (let i = 0; i < groupBlocks.length; i++) {
       const g = groupBlocks[i];
-      ctx.font = `700 ${11.5 * s}px ${fontFamily}`; ctx.fillStyle = "#000000";
-      ctx.fillText(`[${g.title}]`, padX, y + 12 * s);
+      ctx.font = `700 ${11 * s}px ${fontFamily}`; ctx.fillStyle = "#000000";
+      ctx.fillText(`[${g.title}]`, padX, y + 11.5 * s);
       y += 20 * s;
 
       for (const r of g.rows) {
-        ctx.fillStyle = "#000000"; ctx.font = `600 ${12.5 * s}px ${sansFont}`;
+        ctx.fillStyle = "#000000"; ctx.font = `600 ${12 * s}px ${sansFont}`;
         r.leftLines.forEach((ln, idx) => {
-          const ly = y + 13 * s + idx * 18 * s;
+          const ly = y + 12.5 * s + idx * 17.5 * s;
           ctx.fillText(ln, padX, ly);
           if (idx === 0) { ctx.textAlign = "right"; ctx.fillText(r.rightTxt, width - padX, ly); ctx.textAlign = "left"; }
         });
-        y += r.leftLines.length * 18 * s + 2 * s;
+        y += r.leftLines.length * 17.5 * s + 2 * s;
 
         for (const sb of r.slotBlocks) {
-          ctx.fillStyle = "#444444"; ctx.font = `600 ${11 * s}px ${sansFont}`;
+          ctx.fillStyle = "#444444"; ctx.font = `600 ${10.8 * s}px ${sansFont}`;
           sb.slotLines.forEach((sl, idx) => {
-            const ly = y + 12 * s + idx * 16 * s;
-            ctx.fillText(sl, padX + 12 * s, ly);
+            const ly = y + 11.5 * s + idx * 15.5 * s;
+            ctx.fillText(sl, padX + 10 * s, ly);
             if (idx === 0 && sb.feeTxt) {
               ctx.fillStyle = "#000000"; ctx.textAlign = "right"; ctx.fillText(sb.feeTxt, width - padX, ly);
               ctx.textAlign = "left"; ctx.fillStyle = "#444444";
             }
           });
-          y += sb.slotLines.length * 16 * s + 2 * s;
+          y += sb.slotLines.length * 15.5 * s + 2 * s;
 
           for (const ad of sb.slotAddons) {
-            ctx.fillStyle = "#555555"; ctx.font = `500 ${10.8 * s}px ${sansFont}`;
+            ctx.fillStyle = "#555555"; ctx.font = `500 ${10.5 * s}px ${sansFont}`;
             ad.lines.forEach((al, idx) => {
-              const ly = y + 11.5 * s + idx * 15 * s;
-              ctx.fillText(al, padX + 22 * s, ly);
+              const ly = y + 11 * s + idx * 14.5 * s;
+              ctx.fillText(al, padX + 18 * s, ly);
               if (idx === 0) { ctx.textAlign = "right"; ctx.fillText(ad.priceTxt, width - padX, ly); ctx.textAlign = "left"; }
             });
-            y += ad.lines.length * 15 * s + 2 * s;
+            y += ad.lines.length * 14.5 * s + 2 * s;
           }
         }
 
         for (const lr of r.levelRows) {
-          ctx.fillStyle = "#555555"; ctx.font = `600 ${11 * s}px ${sansFont}`;
+          ctx.fillStyle = "#555555"; ctx.font = `600 ${10.8 * s}px ${sansFont}`;
           lr.lines.forEach((ll, idx) => {
-            const ly = y + 12 * s + idx * 16 * s;
-            ctx.fillText(ll, padX + 14 * s, ly);
+            const ly = y + 11.5 * s + idx * 15.5 * s;
+            ctx.fillText(ll, padX + 10 * s, ly);
             if (idx === 0 && lr.priceTxt) {
               ctx.fillStyle = "#000000"; ctx.textAlign = "right"; ctx.fillText(lr.priceTxt, width - padX, ly);
               ctx.textAlign = "left"; ctx.fillStyle = "#555555";
             }
           });
-          y += lr.lines.length * 16 * s + 2 * s;
+          y += lr.lines.length * 15.5 * s + 2 * s;
         }
 
         for (const ad of r.addonRows) {
-          ctx.fillStyle = "#444444"; ctx.font = `500 ${10.8 * s}px ${sansFont}`;
+          ctx.fillStyle = "#444444"; ctx.font = `500 ${10.5 * s}px ${sansFont}`;
           ad.lines.forEach((al, idx) => {
-            const ly = y + 11.5 * s + idx * 15 * s;
-            ctx.fillText(al, padX + 14 * s, ly);
+            const ly = y + 11 * s + idx * 14.5 * s;
+            ctx.fillText(al, padX + 10 * s, ly);
             if (idx === 0) { ctx.textAlign = "right"; ctx.fillText(ad.priceTxt, width - padX, ly); ctx.textAlign = "left"; }
           });
-          y += ad.lines.length * 15 * s + 2 * s;
+          y += ad.lines.length * 14.5 * s + 2 * s;
         }
 
         if (r.noteLines.length) {
-          ctx.fillStyle = "#444444"; ctx.font = `400 ${11 * s}px ${sansFont}`;
-          for (const nl of r.noteLines) { ctx.fillText(nl, padX, y + 11.5 * s); y += 15 * s; }
+          ctx.fillStyle = "#444444"; ctx.font = `400 ${10.5 * s}px ${sansFont}`;
+          for (const nl of r.noteLines) { ctx.fillText(nl, padX, y + 11 * s); y += 14.5 * s; }
           y += 2 * s;
         }
       }
@@ -1266,37 +1266,37 @@
 
     if (toppingLevelWrapped.length) {
       drawDashedLine(y, [3 * s, 4 * s], 0.9 * s); y += 8 * s;
-      ctx.font = `700 ${11 * s}px ${fontFamily}`; ctx.fillStyle = "#000000";
+      ctx.font = `700 ${10.5 * s}px ${fontFamily}`; ctx.fillStyle = "#000000";
       ctx.fillText("LEVEL PEDAS", padX, y + 11 * s); y += 16 * s;
       for (const lr of toppingLevelWrapped) {
-        ctx.fillStyle = "#555555"; ctx.font = `600 ${11.5 * s}px ${sansFont}`;
+        ctx.fillStyle = "#555555"; ctx.font = `600 ${11 * s}px ${sansFont}`;
         lr.lines.forEach((ln, idx) => {
-          const ly = y + 12.5 * s + idx * 17.5 * s;
-          ctx.fillText(ln, padX + 14 * s, ly);
+          const ly = y + 12 * s + idx * 17 * s;
+          ctx.fillText(ln, padX + 10 * s, ly);
           if (idx === 0 && lr.priceTxt) {
             ctx.fillStyle = "#000000"; ctx.textAlign = "right"; ctx.fillText(lr.priceTxt, width - padX, ly);
             ctx.textAlign = "left"; ctx.fillStyle = "#555555";
           }
         });
-        y += lr.lines.length * 17.5 * s + 2 * s;
+        y += lr.lines.length * 17 * s + 2 * s;
       }
       y += 8 * s;
     }
 
-    ctx.fillStyle = "#333333"; ctx.font = `600 ${11.5 * s}px ${sansFont}`; ctx.textAlign = "left";
-    ctx.fillText("Total Item", padX, y + 12 * s);
-    ctx.textAlign = "right"; ctx.fillText(`${totalQty} pcs`, width - padX, y + 12 * s); ctx.textAlign = "left";
+    ctx.fillStyle = "#333333"; ctx.font = `600 ${11 * s}px ${sansFont}`; ctx.textAlign = "left";
+    ctx.fillText("Total Item", padX, y + 11.5 * s);
+    ctx.textAlign = "right"; ctx.fillText(`${totalQty} pcs`, width - padX, y + 11.5 * s); ctx.textAlign = "left";
     y += 18 * s;
 
     drawDoubleRule(y); y += 12 * s;
-    ctx.fillStyle = "#000000"; ctx.font = `900 ${15.5 * s}px ${sansFont}`; ctx.textAlign = "left";
-    ctx.fillText("TOTAL", padX, y + 15 * s);
-    ctx.textAlign = "right"; ctx.fillText(rupiah(order.total), width - padX, y + 15 * s); ctx.textAlign = "left";
+    ctx.fillStyle = "#000000"; ctx.font = `900 ${14.5 * s}px ${sansFont}`; ctx.textAlign = "left";
+    ctx.fillText("TOTAL", padX, y + 14 * s);
+    ctx.textAlign = "right"; ctx.fillText(rupiah(order.total), width - padX, y + 14 * s); ctx.textAlign = "left";
     y += 28 * s;
 
     drawDoubleRule(y); y += 14 * s;
-    ctx.fillStyle = "#222222"; ctx.font = `400 ${11 * s}px ${sansFont}`; ctx.textAlign = "center";
-    for (const fl of footerLines) { ctx.fillText(fl, width / 2, y + 12 * s); y += 16 * s; }
+    ctx.fillStyle = "#222222"; ctx.font = `400 ${10.5 * s}px ${sansFont}`; ctx.textAlign = "center";
+    for (const fl of footerLines) { ctx.fillText(fl, width / 2, y + 11.5 * s); y += 15.5 * s; }
     return canvas;
   }
 
