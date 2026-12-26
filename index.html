@@ -550,6 +550,17 @@
   const normalizeName = s => String(s || "").trim().toLowerCase();
   const slugifyPhotoName = name => String(name || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
+  function formatQtyPrefix(qty, label) {
+    const q = Math.max(1, Number(qty || 1));
+    return `${q}x ${String(label || "").trim()}`;
+  }
+
+  function formatLevelWithQty(levelValue, qty = 1) {
+    const lv = String(levelValue || "").trim();
+    if (!lv) return "-";
+    return formatQtyPrefix(qty, lv);
+  }
+
   function parseCSV(text) {
     const firstLine = (text.split(/\r?\n/)[0] || "");
     const delim = (firstLine.match(/;/g) || []).length > (firstLine.match(/,/g) || []).length ? ";" : ",";
@@ -688,8 +699,8 @@
     const arr = (slotTemps || []).slice(0, qty);
     if (!arr.length) return "";
     const allSame = arr.every(t => t && t === arr[0]);
-    if (allSame) return qty > 1 ? `${arr[0]} (x${qty})` : arr[0];
-    return arr.map((t, idx) => `#${idx + 1}:${t || "-"}`).join(", ");
+    if (allSame) return formatQtyPrefix(qty, arr[0]);
+    return arr.map((t, idx) => `Gelas #${idx + 1}: 1x ${t || "-"}`).join(", ");
   }
 
   async function loadFromSheet(silent = false) {
@@ -745,10 +756,10 @@
       const qty = cart[it.id] || 0;
       if (qty <= 0) continue;
       if (qty === 1) {
-        slots.push({ key: `${it.id}#1`, index: 0, itemId: it.id, label: it.name });
+        slots.push({ key: `${it.id}#1`, index: 0, itemId: it.id, label: formatQtyPrefix(1, it.name) });
       } else {
         for (let i = 1; i <= qty; i++) {
-          slots.push({ key: `${it.id}#${i}`, index: i - 1, itemId: it.id, label: `${it.name} #${i}` });
+          slots.push({ key: `${it.id}#${i}`, index: i - 1, itemId: it.id, label: `1x ${it.name} #${i}` });
         }
       }
     }
@@ -772,13 +783,12 @@
     if (allSame) {
       const l3Count = slots.filter(lv => String(lv).includes("Level 3")).length;
       const fee = l3Count * LEVEL3_FEE;
-      const label = slots.length > 1 ? `Level: ${slots[0]} (x${slots.length})` : `Level: ${slots[0]}`;
-      return [{ label, fee, priceTxt: fee > 0 ? rupiah(fee) : "" }];
+      return [{ label: formatLevelWithQty(slots[0], slots.length), fee, priceTxt: fee > 0 ? rupiah(fee) : "" }];
     }
     return slots.map((lv, idx) => {
       const fee = String(lv).includes("Level 3") ? LEVEL3_FEE : 0;
       return {
-        label: `Porsi #${idx + 1}: ${lv || "-"}`,
+        label: `Porsi #${idx + 1}: ${formatLevelWithQty(lv || "-", 1)}`,
         fee,
         priceTxt: fee > 0 ? rupiah(fee) : ""
       };
@@ -946,8 +956,8 @@
         const fee = l3Count * LEVEL3_FEE;
         const allSame = slotLevels.every(lv => lv && lv === slotLevels[0]);
         const levelSummary = allSame
-          ? (qty > 1 ? `${slotLevels[0]} (x${qty})` : slotLevels[0])
-          : slotLevels.map((lv, idx) => `#${idx + 1}:${lv || "-"}`).join(", ");
+          ? formatLevelWithQty(slotLevels[0], qty)
+          : slotLevels.map((lv, idx) => `#${idx + 1}: ${formatLevelWithQty(lv || "-", 1)}`).join(", ");
         paketLevelFee += fee;
         paketEntries.push({ itemId: it.id, name: it.name, qty, slotLevels, missingSlotIdx, l3Count, fee, levelSummary });
       }
@@ -1051,7 +1061,7 @@
   function buildToppingLevelRows(order) {
     if (!order.toppingLevelVal) return [];
     return [{
-      label: `Topping: ${order.toppingLevelVal}`,
+      label: `Topping: ${formatLevelWithQty(order.toppingLevelVal, 1)}`,
       priceTxt: order.toppingLevelFee > 0 ? rupiah(order.toppingLevelFee) : ""
     }];
   }
@@ -1124,7 +1134,7 @@
     const paketMap = new Map((order.paketEntries || []).map(p => [p.itemId, p]));
 
     const buildRowsForItems = (list, isPaket, isMinuman = false) => list.map(it => {
-      const leftTxt = `${it.qty}x ${it.name}`;
+      const leftTxt = formatQtyPrefix(it.qty, it.name);
       const rightTxt = rupiah(it.subtotal);
       mctx.font = `700 ${12 * s}px ${sansFont}`;
       const rightW = mctx.measureText(rightTxt).width + 10 * s;
@@ -1143,10 +1153,10 @@
           const feeTxt = fee > 0 ? rupiah(fee) : "";
           mctx.font = `600 ${10.8 * s}px ${sansFont}`;
           const rw = feeTxt ? mctx.measureText(feeTxt).width + 10 * s : 0;
-          const slotLines = wrapReceiptLines_(mctx, `Porsi #${idx + 1}: ${lv || "-"}`, Math.max(72 * s, contentW - 10 * s - rw));
+          const slotLines = wrapReceiptLines_(mctx, `Porsi #${idx + 1}: ${formatLevelWithQty(lv || "-", 1)}`, Math.max(72 * s, contentW - 10 * s - rw));
 
           const slotAddons = (attachedBySlotKey.get(slotKey) || []).map(ad => {
-            const txt = `↳ +${ad.qty}x ${ad.name}`;
+            const txt = `↳ +${formatQtyPrefix(ad.qty, ad.name)}`;
             const priceTxt = rupiah(ad.subtotal);
             mctx.font = `500 ${10.5 * s}px ${sansFont}`;
             const arw = mctx.measureText(priceTxt).width + 10 * s;
@@ -1167,7 +1177,7 @@
           : [];
         const addons = isPaket ? (attachedByItemId.get(it.id) || []) : [];
         addonRows = addons.map(ad => {
-          const txt = `↳ +${ad.qty}x ${ad.name}`;
+          const txt = `↳ +${formatQtyPrefix(ad.qty, ad.name)}`;
           const priceTxt = rupiah(ad.subtotal);
           mctx.font = `500 ${10.5 * s}px ${sansFont}`;
           const rw = mctx.measureText(priceTxt).width + 10 * s;
@@ -1181,7 +1191,7 @@
         if (it.qty > 1 && slotTemps.length === it.qty && !slotTemps.every(t => t && t === slotTemps[0])) {
           slotTemps.forEach((t, idx) => {
             mctx.font = `600 ${10.8 * s}px ${sansFont}`;
-            tempRows.push({ lines: wrapReceiptLines_(mctx, `Gelas #${idx + 1}: ${t || "-"}`, contentW - 10 * s), priceTxt: "" });
+            tempRows.push({ lines: wrapReceiptLines_(mctx, `Gelas #${idx + 1}: ${formatQtyPrefix(1, t || "-")}`, contentW - 10 * s), priceTxt: "" });
           });
         } else if (it.tempSummary) {
           mctx.font = `600 ${10.8 * s}px ${sansFont}`;
@@ -1545,7 +1555,7 @@
       };
     });
     const parts = [
-      ...calc.paketEntries.map(p => `${p.name}: ${p.levelSummary}${p.fee > 0 ? ` (${rupiah(p.fee)})` : ""}`),
+      ...calc.paketEntries.map(p => `${formatQtyPrefix(p.qty, p.name)}: ${p.levelSummary}${p.fee > 0 ? ` (${rupiah(p.fee)})` : ""}`),
       ...buildToppingLevelRows(calc).map(r => r.priceTxt ? `${r.label} (${r.priceTxt})` : r.label)
     ];
     return {
@@ -1607,10 +1617,10 @@
             const fee = String(lv).includes("Level 3") ? LEVEL3_FEE : 0;
             const addons = attachedBySlotKey.get(slotKey) || [];
             const addonHtml = addons.map(ad =>
-              `<div class="preview-addon-line"><span>↳ +${escapeHtml(ad.name)} x${ad.qty}</span><strong>${rupiah(ad.subtotal)}</strong></div>`
+              `<div class="preview-addon-line"><span>↳ +${escapeHtml(formatQtyPrefix(ad.qty, ad.name))}</span><strong>${rupiah(ad.subtotal)}</strong></div>`
             ).join("");
             return (
-              `<div class="preview-item preview-slot-title"><span>Porsi #${idx + 1} (${escapeHtml(lv || "-")})</span>${fee > 0 ? `<strong>${rupiah(fee)}</strong>` : ""}</div>` +
+              `<div class="preview-item preview-slot-title"><span>Porsi #${idx + 1} (${escapeHtml(formatLevelWithQty(lv || "-", 1))})</span>${fee > 0 ? `<strong>${rupiah(fee)}</strong>` : ""}</div>` +
               addonHtml
             );
           }).join("");
@@ -1620,13 +1630,13 @@
           ).join("");
           const addons = attachedByItemId.get(s.id) || [];
           const addonHtml = addons.map(ad =>
-            `<div class="preview-addon-line"><span>↳ +${escapeHtml(ad.name)} x${ad.qty}</span><strong>${rupiah(ad.subtotal)}</strong></div>`
+            `<div class="preview-addon-line"><span>↳ +${escapeHtml(formatQtyPrefix(ad.qty, ad.name))}</span><strong>${rupiah(ad.subtotal)}</strong></div>`
           ).join("");
           detailHtml = levelRowsHtml + addonHtml;
         }
 
         return (
-          `<div class="preview-item"><span>${escapeHtml(s.name)} x${s.qty}</span><strong>${rupiah(s.subtotal)}</strong></div>` +
+          `<div class="preview-item"><span>${escapeHtml(formatQtyPrefix(s.qty, s.name))}</span><strong>${rupiah(s.subtotal)}</strong></div>` +
           detailHtml +
           (s.note ? `<div class="preview-item-note">Catatan: ${escapeHtml(s.note)}</div>` : "")
         );
@@ -1642,14 +1652,14 @@
           const slotTemps = Array.isArray(s.slotTemps) ? s.slotTemps : [];
           if (s.qty > 1 && slotTemps.length === s.qty && !slotTemps.every(t => t && t === slotTemps[0])) {
             tempHtml = slotTemps.map((t, idx) =>
-              `<div class="preview-item preview-item-level"><span>Gelas #${idx + 1}: <strong>${escapeHtml(t || "-")}</strong></span></div>`
+              `<div class="preview-item preview-item-level"><span>Gelas #${idx + 1}: <strong>${escapeHtml(formatQtyPrefix(1, t || "-"))}</strong></span></div>`
             ).join("");
           } else if (s.tempSummary) {
             tempHtml = `<div class="preview-item preview-item-level"><span>Panas / Dingin: <strong>${escapeHtml(s.tempSummary)}</strong></span></div>`;
           }
         }
         return (
-          `<div class="preview-item"><span>${escapeHtml(s.name)} x${s.qty}</span><strong>${rupiah(s.subtotal)}</strong></div>` +
+          `<div class="preview-item"><span>${escapeHtml(formatQtyPrefix(s.qty, s.name))}</span><strong>${rupiah(s.subtotal)}</strong></div>` +
           tempHtml +
           (s.note ? `<div class="preview-item-note">Catatan: ${escapeHtml(s.note)}</div>` : "")
         );
@@ -1707,21 +1717,21 @@
             const slotKey = `${s.id}#${idx + 1}`;
             const fee = String(lv).includes("Level 3") ? LEVEL3_FEE : 0;
             const addons = (attachedBySlotKey.get(slotKey) || []).map(ad =>
-              `\n      ↳ +${ad.name} x${ad.qty} = ${rupiah(ad.subtotal)}`
+              `\n      ↳ +${formatQtyPrefix(ad.qty, ad.name)} = ${rupiah(ad.subtotal)}`
             ).join("");
-            return `\n   • Porsi #${idx + 1}: ${lv || "-"}${fee > 0 ? ` (+${rupiah(fee)})` : ""}${addons}`;
+            return `\n   • Porsi #${idx + 1}: ${formatLevelWithQty(lv || "-", 1)}${fee > 0 ? ` (+${rupiah(fee)})` : ""}${addons}`;
           }).join("");
         } else {
           const lvlTxt = buildPaketLevelLines(pkg).map(lr =>
             `\n   ${lr.label}${lr.fee > 0 ? ` (+${rupiah(lr.fee)})` : ""}`
           ).join("");
           const addons = (attachedByItemId.get(s.id) || []).map(ad =>
-            `\n   ↳ +${ad.name} x${ad.qty} = ${rupiah(ad.subtotal)}`
+            `\n   ↳ +${formatQtyPrefix(ad.qty, ad.name)} = ${rupiah(ad.subtotal)}`
           ).join("");
           detailTxt = lvlTxt + addons;
         }
         const noteTxt = s.note ? `\n   Catatan: ${s.note}` : "";
-        return `• ${s.name} x${s.qty} = ${rupiah(s.subtotal)}${detailTxt}${noteTxt}`;
+        return `• ${formatQtyPrefix(s.qty, s.name)} = ${rupiah(s.subtotal)}${detailTxt}${noteTxt}`;
       }).join("\n");
       blocks.push(`[MENU UTAMA]\n${lines}`);
     }
@@ -1733,12 +1743,12 @@
         if (isDrink) {
           const slotTemps = Array.isArray(s.slotTemps) ? s.slotTemps : [];
           if (s.qty > 1 && slotTemps.length === s.qty && !slotTemps.every(t => t && t === slotTemps[0])) {
-            tempTxt = slotTemps.map((t, idx) => `\n   • Gelas #${idx + 1}: ${t || "-"}`).join("");
+            tempTxt = slotTemps.map((t, idx) => `\n   • Gelas #${idx + 1}: ${formatQtyPrefix(1, t || "-")}`).join("");
           } else if (s.tempSummary) {
             tempTxt = `\n   Panas / Dingin: ${s.tempSummary}`;
           }
         }
-        return `• ${s.name} x${s.qty} = ${rupiah(s.subtotal)}${tempTxt}${s.note ? `\n   Catatan: ${s.note}` : ""}`;
+        return `• ${formatQtyPrefix(s.qty, s.name)} = ${rupiah(s.subtotal)}${tempTxt}${s.note ? `\n   Catatan: ${s.note}` : ""}`;
       }).join("\n");
       blocks.push(`[${title}]\n${lines}`);
     };
