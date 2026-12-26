@@ -555,12 +555,6 @@
     return `${q}x ${String(label || "").trim()}`;
   }
 
-  function formatLevelWithQty(levelValue, qty = 1) {
-    const lv = String(levelValue || "").trim();
-    if (!lv) return "-";
-    return formatQtyPrefix(qty, lv);
-  }
-
   function parseCSV(text) {
     const firstLine = (text.split(/\r?\n/)[0] || "");
     const delim = (firstLine.match(/;/g) || []).length > (firstLine.match(/,/g) || []).length ? ";" : ",";
@@ -699,8 +693,8 @@
     const arr = (slotTemps || []).slice(0, qty);
     if (!arr.length) return "";
     const allSame = arr.every(t => t && t === arr[0]);
-    if (allSame) return formatQtyPrefix(qty, arr[0]);
-    return arr.map((t, idx) => `Gelas #${idx + 1}: 1x ${t || "-"}`).join(", ");
+    if (allSame) return arr[0] || "-";
+    return arr.map((t, idx) => `Gelas #${idx + 1}: ${t || "-"}`).join(", ");
   }
 
   async function loadFromSheet(silent = false) {
@@ -783,12 +777,12 @@
     if (allSame) {
       const l3Count = slots.filter(lv => String(lv).includes("Level 3")).length;
       const fee = l3Count * LEVEL3_FEE;
-      return [{ label: formatLevelWithQty(slots[0], slots.length), fee, priceTxt: fee > 0 ? rupiah(fee) : "" }];
+      return [{ label: slots[0], fee, priceTxt: fee > 0 ? rupiah(fee) : "" }];
     }
     return slots.map((lv, idx) => {
       const fee = String(lv).includes("Level 3") ? LEVEL3_FEE : 0;
       return {
-        label: `Porsi #${idx + 1}: ${formatLevelWithQty(lv || "-", 1)}`,
+        label: `Porsi #${idx + 1}: ${lv || "-"}`,
         fee,
         priceTxt: fee > 0 ? rupiah(fee) : ""
       };
@@ -956,8 +950,8 @@
         const fee = l3Count * LEVEL3_FEE;
         const allSame = slotLevels.every(lv => lv && lv === slotLevels[0]);
         const levelSummary = allSame
-          ? formatLevelWithQty(slotLevels[0], qty)
-          : slotLevels.map((lv, idx) => `#${idx + 1}: ${formatLevelWithQty(lv || "-", 1)}`).join(", ");
+          ? (slotLevels[0] || "-")
+          : slotLevels.map((lv, idx) => `#${idx + 1}: ${lv || "-"}`).join(", ");
         paketLevelFee += fee;
         paketEntries.push({ itemId: it.id, name: it.name, qty, slotLevels, missingSlotIdx, l3Count, fee, levelSummary });
       }
@@ -1061,7 +1055,7 @@
   function buildToppingLevelRows(order) {
     if (!order.toppingLevelVal) return [];
     return [{
-      label: `Topping: ${formatLevelWithQty(order.toppingLevelVal, 1)}`,
+      label: `Topping: ${order.toppingLevelVal}`,
       priceTxt: order.toppingLevelFee > 0 ? rupiah(order.toppingLevelFee) : ""
     }];
   }
@@ -1153,7 +1147,7 @@
           const feeTxt = fee > 0 ? rupiah(fee) : "";
           mctx.font = `600 ${10.8 * s}px ${sansFont}`;
           const rw = feeTxt ? mctx.measureText(feeTxt).width + 10 * s : 0;
-          const slotLines = wrapReceiptLines_(mctx, `Porsi #${idx + 1}: ${formatLevelWithQty(lv || "-", 1)}`, Math.max(72 * s, contentW - 10 * s - rw));
+          const slotLines = wrapReceiptLines_(mctx, `Porsi #${idx + 1}: ${lv || "-"}`, Math.max(72 * s, contentW - 10 * s - rw));
 
           const slotAddons = (attachedBySlotKey.get(slotKey) || []).map(ad => {
             const txt = `↳ +${formatQtyPrefix(ad.qty, ad.name)}`;
@@ -1191,7 +1185,7 @@
         if (it.qty > 1 && slotTemps.length === it.qty && !slotTemps.every(t => t && t === slotTemps[0])) {
           slotTemps.forEach((t, idx) => {
             mctx.font = `600 ${10.8 * s}px ${sansFont}`;
-            tempRows.push({ lines: wrapReceiptLines_(mctx, `Gelas #${idx + 1}: ${formatQtyPrefix(1, t || "-")}`, contentW - 10 * s), priceTxt: "" });
+            tempRows.push({ lines: wrapReceiptLines_(mctx, `Gelas #${idx + 1}: ${t || "-"}`, contentW - 10 * s), priceTxt: "" });
           });
         } else if (it.tempSummary) {
           mctx.font = `600 ${10.8 * s}px ${sansFont}`;
@@ -1620,7 +1614,7 @@
               `<div class="preview-addon-line"><span>↳ +${escapeHtml(formatQtyPrefix(ad.qty, ad.name))}</span><strong>${rupiah(ad.subtotal)}</strong></div>`
             ).join("");
             return (
-              `<div class="preview-item preview-slot-title"><span>Porsi #${idx + 1} (${escapeHtml(formatLevelWithQty(lv || "-", 1))})</span>${fee > 0 ? `<strong>${rupiah(fee)}</strong>` : ""}</div>` +
+              `<div class="preview-item preview-slot-title"><span>Porsi #${idx + 1} (${escapeHtml(lv || "-")})</span>${fee > 0 ? `<strong>${rupiah(fee)}</strong>` : ""}</div>` +
               addonHtml
             );
           }).join("");
@@ -1652,7 +1646,7 @@
           const slotTemps = Array.isArray(s.slotTemps) ? s.slotTemps : [];
           if (s.qty > 1 && slotTemps.length === s.qty && !slotTemps.every(t => t && t === slotTemps[0])) {
             tempHtml = slotTemps.map((t, idx) =>
-              `<div class="preview-item preview-item-level"><span>Gelas #${idx + 1}: <strong>${escapeHtml(formatQtyPrefix(1, t || "-"))}</strong></span></div>`
+              `<div class="preview-item preview-item-level"><span>Gelas #${idx + 1}: <strong>${escapeHtml(t || "-")}</strong></span></div>`
             ).join("");
           } else if (s.tempSummary) {
             tempHtml = `<div class="preview-item preview-item-level"><span>Panas / Dingin: <strong>${escapeHtml(s.tempSummary)}</strong></span></div>`;
@@ -1719,7 +1713,7 @@
             const addons = (attachedBySlotKey.get(slotKey) || []).map(ad =>
               `\n      ↳ +${formatQtyPrefix(ad.qty, ad.name)} = ${rupiah(ad.subtotal)}`
             ).join("");
-            return `\n   • Porsi #${idx + 1}: ${formatLevelWithQty(lv || "-", 1)}${fee > 0 ? ` (+${rupiah(fee)})` : ""}${addons}`;
+            return `\n   • Porsi #${idx + 1}: ${lv || "-"}${fee > 0 ? ` (+${rupiah(fee)})` : ""}${addons}`;
           }).join("");
         } else {
           const lvlTxt = buildPaketLevelLines(pkg).map(lr =>
@@ -1743,7 +1737,7 @@
         if (isDrink) {
           const slotTemps = Array.isArray(s.slotTemps) ? s.slotTemps : [];
           if (s.qty > 1 && slotTemps.length === s.qty && !slotTemps.every(t => t && t === slotTemps[0])) {
-            tempTxt = slotTemps.map((t, idx) => `\n   • Gelas #${idx + 1}: ${formatQtyPrefix(1, t || "-")}`).join("");
+            tempTxt = slotTemps.map((t, idx) => `\n   • Gelas #${idx + 1}: ${t || "-"}`).join("");
           } else if (s.tempSummary) {
             tempTxt = `\n   Panas / Dingin: ${s.tempSummary}`;
           }
