@@ -1350,7 +1350,7 @@
 
     const groupBlocks = [
       paket.length ? { title: "MENU UTAMA", rows: buildRowsForItems(paket, true, false) } : null,
-      separateToppings.length ? { title: "TOPPING TERPISAH", rows: buildRowsForItems(separateToppings, false, false) } : null,
+      separateToppings.length ? { title: "PORSI TERPISAH", rows: buildRowsForItems(separateToppings, false, false) } : null,
       minuman.length ? { title: "MINUMAN", rows: buildRowsForItems(minuman, false, true) } : null,
       lain.length ? { title: "LAINNYA", rows: buildRowsForItems(lain, false, false) } : null
     ].filter(Boolean);
@@ -1826,7 +1826,7 @@
       sections.push(`<div class="preview-group"><div class="preview-group-title">${escapeHtml(title)}</div>${rowsHtml}</div>`);
     };
 
-    renderSimpleGroup("Topping Terpisah", separateToppings, false);
+    renderSimpleGroup("Porsi Terpisah", separateToppings, false);
     renderSimpleGroup("Minuman", minuman, true);
     renderSimpleGroup("Lainnya", lain, false);
 
@@ -1912,7 +1912,7 @@
       blocks.push(`[${title}]\n${lines}`);
     };
 
-    pushSimpleBlock("TOPPING TERPISAH", separateToppings, false);
+    pushSimpleBlock("PORSI TERPISAH", separateToppings, false);
     pushSimpleBlock("MINUMAN", minuman, true);
     pushSimpleBlock("LAINNYA", lain, false);
 
