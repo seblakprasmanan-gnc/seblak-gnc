@@ -423,7 +423,7 @@
           <div><input type="radio" name="level" id="lvl2" value="Level 2 (Pedas)" disabled><label for="lvl2">Level 2<br><small>Pedas</small></label></div>
           <div><input type="radio" name="level" id="lvl3" value="Level 3 (Extra Pedas)" disabled><label for="lvl3">Level 3<br><small>+Rp 2.000</small></label></div>
         </div>
-        <div class="level-hint" id="level-hint">Tidak aktif jika Paket / Menu Utama dipilih. Wajib jika hanya memesan Topping Prasmanan.</div>
+        <div class="level-hint" id="level-hint">Aktif jika ada topping pada Dipisah / Porsi Sendiri. Wajib dipilih jika memesan topping Dipisah / Porsi Sendiri.</div>
       </div>
     </div>
   </div>
@@ -775,6 +775,28 @@
     return map;
   }
 
+  function getSeparateToppingTotal(slots = null, allocSource = toppingAllocations) {
+    const paketSlots = slots || getActivePaketSlots();
+    let total = 0;
+    for (const it of items) {
+      if (it.soldOut || !it.category.includes("topping")) continue;
+      const qty = cart[it.id] || 0;
+      if (qty <= 0) continue;
+      if (paketSlots.length === 0) {
+        total += it.price * qty;
+      } else if (paketSlots.length === 1) {
+        const raw = (allocSource && typeof allocSource[it.id] === "object" && allocSource[it.id]) ? allocSource[it.id] : {};
+        const sepQty = Math.min(qty, Math.max(0, Number(raw.separate || 0)));
+        total += it.price * sepQty;
+      } else {
+        const alloc = getToppingAllocationMap(it.id, qty, paketSlots, allocSource);
+        const sepQty = Math.min(qty, Math.max(0, Number(alloc.separate || 0)));
+        total += it.price * sepQty;
+      }
+    }
+    return total;
+  }
+
   function changeToppingAllocation(toppingId, key, delta) {
     const qty = cart[toppingId] || 0;
     if (qty <= 0) return;
@@ -911,7 +933,7 @@
         : "";
 
       let splitHtml = "";
-      if (showSplit && qty > 0 && !item.soldOut && paketSlots.length >= 2) {
+      if (showSplit && qty > 0 && !item.soldOut && paketSlots.length >= 1) {
         const alloc = getToppingAllocationMap(item.id, qty, paketSlots);
         const allocatedSum = Object.values(alloc).reduce((a, b) => a + b, 0);
         const remaining = qty - allocatedSum;
@@ -967,7 +989,8 @@
       if (itemObj && itemObj.category.includes("topping")) {
         const slots = getActivePaketSlots();
         if (slots.length === 1) {
-          toppingAllocations[id] = { [slots[0].key]: nextQty, separate: 0 };
+          const cur = getToppingAllocationMap(id, prevQty, slots);
+          toppingAllocations[id] = getToppingAllocationMap(id, nextQty, slots, { [id]: cur });
         } else if (slots.length >= 2) {
           const cur = getToppingAllocationMap(id, prevQty, slots);
           toppingAllocations[id] = getToppingAllocationMap(id, nextQty, slots, { [id]: cur });
@@ -1027,12 +1050,16 @@
   }
 
   const getCategoryTotal = pred => items.reduce((sum, it) => (!it.soldOut && pred(it) && cart[it.id]) ? sum + it.price * cart[it.id] : sum, 0);
-  const getToppingOnlyMin = d => String(d || "").includes("Luar Perum GNC") ? MIN_TOPPING_LUAR_GNC : MIN_TOPPING_AREA_GNC;
+  const getToppingOnlyMin = (delivery, hasPaket = false) => hasPaket
+    ? MIN_TOPPING_AREA_GNC
+    : (String(delivery || "").includes("Luar Perum GNC") ? MIN_TOPPING_LUAR_GNC : MIN_TOPPING_AREA_GNC);
 
   function calcTotal() {
     const itemsTotal = getCategoryTotal(() => true);
     const menuUtamaTotal = getCategoryTotal(it => it.category.includes("paket"));
     const toppingTotal = getCategoryTotal(it => it.category.includes("topping"));
+    const paketSlots = getActivePaketSlots();
+    const separateToppingTotal = getSeparateToppingTotal(paketSlots);
 
     let paketLevelFee = 0;
     const paketEntries = [];
@@ -1052,7 +1079,7 @@
       }
     }
 
-    const toppingLevelEnabled = toppingTotal > 0 && menuUtamaTotal === 0;
+    const toppingLevelEnabled = separateToppingTotal > 0;
     const radios = Array.from(document.querySelectorAll('input[name="level"]'));
     if (!toppingLevelEnabled) {
       radios.forEach(r => { r.checked = false; r.disabled = true; });
@@ -1070,17 +1097,19 @@
     const delivery = document.getElementById("delivery-type").value;
     const minEl = document.getElementById("topping-min-info");
     if (minEl) {
-      if (menuUtamaTotal === 0 && toppingTotal > 0 && delivery) {
-        const minReq = getToppingOnlyMin(delivery);
+      if (separateToppingTotal > 0 && delivery) {
+        const hasPaket = menuUtamaTotal > 0;
+        const minReq = getToppingOnlyMin(delivery, hasPaket);
+        const areaSuffix = hasPaket ? " (semua area karena ada Menu Utama)" : "";
         minEl.style.display = "block";
-        minEl.textContent = toppingTotal < minReq
-          ? `Subtotal topping minimal ${rupiah(minReq)} (kurang ${rupiah(minReq - toppingTotal)}).`
-          : `Syarat minimal topping (${rupiah(minReq)}) terpenuhi.`;
+        minEl.textContent = separateToppingTotal < minReq
+          ? `Subtotal topping Dipisah / Porsi Sendiri (${rupiah(separateToppingTotal)}) minimal ${rupiah(minReq)}${areaSuffix} (kurang ${rupiah(minReq - separateToppingTotal)}).`
+          : `Syarat minimal topping Dipisah / Porsi Sendiri (${rupiah(minReq)}${areaSuffix}) terpenuhi.`;
       } else minEl.style.display = "none";
     }
     updateAllCategoryToggles();
     document.getElementById("total-price").textContent = rupiah(total);
-    return { itemsTotal, menuUtamaTotal, toppingTotal, paketEntries, toppingLevelVal, paketLevelFee, toppingLevelFee, levelFee, total };
+    return { itemsTotal, menuUtamaTotal, toppingTotal, separateToppingTotal, paketEntries, toppingLevelVal, paketLevelFee, toppingLevelFee, levelFee, total };
   }
 
   function toggleAddress() {
@@ -1138,9 +1167,17 @@
       }
       if (slots.length === 1) {
         const s0 = slots[0];
-        const entry = { ...t, itemId: s0.itemId, slotKey: s0.key, unitPrice };
-        attachedBySlotKey.set(s0.key, [...(attachedBySlotKey.get(s0.key) || []), entry]);
-        attachedByItemId.set(s0.itemId, [...(attachedByItemId.get(s0.itemId) || []), entry]);
+        const raw = (allocSource && typeof allocSource[t.id] === "object" && allocSource[t.id]) ? allocSource[t.id] : {};
+        const sepQ = Math.min(t.qty, Math.max(0, Number(raw.separate || 0)));
+        const pkgQ = Math.max(0, t.qty - sepQ);
+        if (pkgQ > 0) {
+          const entry = { ...t, qty: pkgQ, subtotal: pkgQ * unitPrice, unitPrice, itemId: s0.itemId, slotKey: s0.key };
+          attachedBySlotKey.set(s0.key, [...(attachedBySlotKey.get(s0.key) || []), entry]);
+          attachedByItemId.set(s0.itemId, [...(attachedByItemId.get(s0.itemId) || []), entry]);
+        }
+        if (sepQ > 0) {
+          separateToppings.push({ ...t, qty: sepQ, subtotal: sepQ * unitPrice, unitPrice });
+        }
         continue;
       }
       const alloc = getToppingAllocationMap(t.id, t.qty, slots, allocSource);
@@ -1168,7 +1205,7 @@
   function buildToppingLevelRows(order) {
     if (!order.toppingLevelVal) return [];
     return [{
-      label: `Topping: ${order.toppingLevelVal}`,
+      label: `Topping (Dipisah / Porsi Sendiri): ${order.toppingLevelVal}`,
       priceTxt: order.toppingLevelFee > 0 ? rupiah(order.toppingLevelFee) : ""
     }];
   }
@@ -1287,7 +1324,7 @@
           const txt = `↳ +${formatQtyPrefix(ad.qty, ad.name)}`;
           const priceTxt = rupiah(ad.subtotal);
           mctx.font = `500 ${10.5 * s}px ${sansFont}`;
-          const rw = mctx.measureText(priceTxt).width + 10 * s;
+          const rw = priceTxt ? mctx.measureText(priceTxt).width + 10 * s : 0;
           return { lines: wrapReceiptLines_(mctx, txt, Math.max(72 * s, contentW - 10 * s - rw)), priceTxt };
         });
       }
@@ -1613,8 +1650,8 @@
         }
       }
     }
-    if (calc.menuUtamaTotal === 0 && calc.toppingTotal > 0 && !calc.toppingLevelVal) {
-      focusMissingField(document.getElementById("level-card"), "Pilih level pedas untuk Topping Prasmanan.", "topping");
+    if (calc.separateToppingTotal > 0 && !calc.toppingLevelVal) {
+      focusMissingField(document.getElementById("level-card"), "Pilih level pedas untuk topping Dipisah / Porsi Sendiri.", "topping");
       return null;
     }
     const nameInput = document.getElementById("cust-name");
@@ -1635,8 +1672,11 @@
       focusMissingField(addressInput, "Isi alamat pengiriman.");
       return null;
     }
-    if (calc.menuUtamaTotal === 0 && calc.toppingTotal > 0 && calc.toppingTotal < getToppingOnlyMin(delivery)) {
-      focusMissingField(document.getElementById("topping-list"), `Minimal topping ${rupiah(getToppingOnlyMin(delivery))}.`, "topping");
+    const hasPaket = calc.menuUtamaTotal > 0;
+    const minToppingReq = getToppingOnlyMin(delivery, hasPaket);
+    if (calc.separateToppingTotal > 0 && calc.separateToppingTotal < minToppingReq) {
+      const areaSuffix = hasPaket ? " (semua area karena ada Menu Utama)" : "";
+      focusMissingField(document.getElementById("topping-list"), `Minimal topping Dipisah / Porsi Sendiri ${rupiah(minToppingReq)}${areaSuffix}.`, "topping");
       return null;
     }
     if (delivery.includes("Luar Perum GNC") && calc.total < MIN_ORDER_LUAR_GNC) {
