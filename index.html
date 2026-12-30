@@ -1205,7 +1205,7 @@
   function buildToppingLevelRows(order) {
     if (!order.toppingLevelVal) return [];
     return [{
-      label: `Topping (Dipisah / Porsi Sendiri): ${order.toppingLevelVal}`,
+      label: `Level Pedas: ${order.toppingLevelVal}`,
       priceTxt: order.toppingLevelFee > 0 ? rupiah(order.toppingLevelFee) : ""
     }];
   }
@@ -1348,21 +1348,21 @@
       return { leftLines, rightTxt, slotBlocks, levelRows, addonRows, tempRows, noteLines };
     });
 
-    const groupBlocks = [
-      paket.length ? { title: "MENU UTAMA", rows: buildRowsForItems(paket, true, false) } : null,
-      separateToppings.length ? { title: "PORSI TERPISAH", rows: buildRowsForItems(separateToppings, false, false) } : null,
-      minuman.length ? { title: "MINUMAN", rows: buildRowsForItems(minuman, false, true) } : null,
-      lain.length ? { title: "LAINNYA", rows: buildRowsForItems(lain, false, false) } : null
-    ].filter(Boolean);
-
     const toppingLevelWrapped = buildToppingLevelRows(order).map(r => {
-      mctx.font = `600 ${11 * s}px ${sansFont}`;
-      const rightW = r.priceTxt ? mctx.measureText(r.priceTxt).width + 10 * s : 0;
+      mctx.font = `600 ${10.8 * s}px ${sansFont}`;
+      const rw = r.priceTxt ? mctx.measureText(r.priceTxt).width + 10 * s : 0;
       return {
-        lines: wrapReceiptLines_(mctx, r.label, Math.max(72 * s, contentW - 10 * s - rightW)),
+        lines: wrapReceiptLines_(mctx, r.label, Math.max(72 * s, contentW - 10 * s - rw)),
         priceTxt: r.priceTxt
       };
     });
+
+    const groupBlocks = [
+      paket.length ? { title: "MENU UTAMA", rows: buildRowsForItems(paket, true, false), footerRows: [] } : null,
+      separateToppings.length ? { title: "PORSI TERPISAH", rows: buildRowsForItems(separateToppings, false, false), footerRows: toppingLevelWrapped } : null,
+      minuman.length ? { title: "MINUMAN", rows: buildRowsForItems(minuman, false, true), footerRows: [] } : null,
+      lain.length ? { title: "LAINNYA", rows: buildRowsForItems(lain, false, false), footerRows: [] } : null
+    ].filter(Boolean);
 
     const footerLines = [
       order.payment === "Transfer Bank"
@@ -1394,13 +1394,8 @@
         for (const tr of r.tempRows) h += tr.lines.length * 15.5 * s + 2 * s;
         if (r.noteLines.length) h += r.noteLines.length * 14.5 * s + 2 * s;
       }
+      for (const fr of (g.footerRows || [])) h += fr.lines.length * 16 * s + 3 * s;
       h += (i < groupBlocks.length - 1) ? 14 * s : 8 * s;
-    }
-
-    if (toppingLevelWrapped.length) {
-      h += 24 * s;
-      for (const lr of toppingLevelWrapped) h += lr.lines.length * 17 * s + 2 * s;
-      h += 10 * s;
     }
 
     h += 18 * s + 14 * s + 30 * s + 14 * s + footerLines.length * 15.5 * s + 22 * s;
@@ -1524,27 +1519,24 @@
         }
       }
 
+      if (g.footerRows && g.footerRows.length) {
+        y += 2 * s;
+        for (const fr of g.footerRows) {
+          ctx.fillStyle = "#555555"; ctx.font = `600 ${10.8 * s}px ${sansFont}`;
+          fr.lines.forEach((fl, idx) => {
+            const ly = y + 11.5 * s + idx * 16 * s;
+            ctx.fillText(fl, padX + 10 * s, ly);
+            if (idx === 0 && fr.priceTxt) {
+              ctx.fillStyle = "#000000"; ctx.textAlign = "right"; ctx.fillText(fr.priceTxt, width - padX, ly);
+              ctx.textAlign = "left"; ctx.fillStyle = "#555555";
+            }
+          });
+          y += fr.lines.length * 16 * s + 3 * s;
+        }
+      }
+
       if (i < groupBlocks.length - 1) { y += 4 * s; drawDashedLine(y, [3 * s, 4 * s], 0.9 * s); y += 10 * s; }
       else y += 8 * s;
-    }
-
-    if (toppingLevelWrapped.length) {
-      drawDashedLine(y, [3 * s, 4 * s], 0.9 * s); y += 8 * s;
-      ctx.font = `700 ${10.5 * s}px ${fontFamily}`; ctx.fillStyle = "#000000";
-      ctx.fillText("LEVEL PEDAS", padX, y + 11 * s); y += 16 * s;
-      for (const lr of toppingLevelWrapped) {
-        ctx.fillStyle = "#555555"; ctx.font = `600 ${11 * s}px ${sansFont}`;
-        lr.lines.forEach((ln, idx) => {
-          const ly = y + 12 * s + idx * 17 * s;
-          ctx.fillText(ln, padX + 10 * s, ly);
-          if (idx === 0 && lr.priceTxt) {
-            ctx.fillStyle = "#000000"; ctx.textAlign = "right"; ctx.fillText(lr.priceTxt, width - padX, ly);
-            ctx.textAlign = "left"; ctx.fillStyle = "#555555";
-          }
-        });
-        y += lr.lines.length * 17 * s + 2 * s;
-      }
-      y += 8 * s;
     }
 
     ctx.fillStyle = "#333333"; ctx.font = `600 ${11 * s}px ${sansFont}`; ctx.textAlign = "left";
@@ -1705,7 +1697,7 @@
     });
     const parts = [
       ...calc.paketEntries.map(p => `${formatQtyPrefix(p.qty, p.name)}: ${p.levelSummary}${p.fee > 0 ? ` (${rupiah(p.fee)})` : ""}`),
-      ...buildToppingLevelRows(calc).map(r => r.priceTxt ? `${r.label} (${r.priceTxt})` : r.label)
+      ...buildToppingLevelRows(calc).map(r => r.priceTxt ? `Porsi Terpisah - ${r.label} (${r.priceTxt})` : `Porsi Terpisah - ${r.label}`)
     ];
     const clonedAlloc = {};
     for (const [k, v] of Object.entries(toppingAllocations)) {
@@ -1803,7 +1795,8 @@
       sections.push(`<div class="preview-group"><div class="preview-group-title">Menu Utama</div>${rowsHtml}</div>`);
     }
 
-    const renderSimpleGroup = (title, list, isDrink = false) => {
+    const toppingRows = buildToppingLevelRows(order);
+    const renderSimpleGroup = (title, list, isDrink = false, footerRows = []) => {
       if (!list.length) return;
       const rowsHtml = list.map(s => {
         let tempHtml = "";
@@ -1823,21 +1816,17 @@
           (s.note ? `<div class="preview-item-note">Catatan: ${escapeHtml(s.note)}</div>` : "")
         );
       }).join("");
-      sections.push(`<div class="preview-group"><div class="preview-group-title">${escapeHtml(title)}</div>${rowsHtml}</div>`);
+      const footerHtml = footerRows.length
+        ? footerRows.map(r => `<div class="preview-item preview-item-level"><span>${escapeHtml(r.label)}</span>${r.priceTxt ? `<strong>${escapeHtml(r.priceTxt)}</strong>` : ""}</div>`).join("")
+        : "";
+      sections.push(`<div class="preview-group"><div class="preview-group-title">${escapeHtml(title)}</div>${rowsHtml}${footerHtml}</div>`);
     };
 
-    renderSimpleGroup("Porsi Terpisah", separateToppings, false);
+    renderSimpleGroup("Porsi Terpisah", separateToppings, false, toppingRows);
     renderSimpleGroup("Minuman", minuman, true);
     renderSimpleGroup("Lainnya", lain, false);
 
-    const toppingRows = buildToppingLevelRows(order);
-    const levelHtml = toppingRows.length
-      ? `<div class="preview-level-section"><div class="preview-level-title">Level Pedas</div>${
-          toppingRows.map(r => `<div class="preview-level-row"><span>${escapeHtml(r.label)}</span>${r.priceTxt ? `<strong>${escapeHtml(r.priceTxt)}</strong>` : ""}</div>`).join("")
-        }</div>`
-      : "";
-
-    document.getElementById("preview-list").innerHTML = sections.join("") + levelHtml;
+    document.getElementById("preview-list").innerHTML = sections.join("");
     document.getElementById("preview-total").textContent = rupiah(order.total);
     document.getElementById("preview-modal").classList.add("open");
   }
@@ -1895,7 +1884,8 @@
       blocks.push(`[MENU UTAMA]\n${lines}`);
     }
 
-    const pushSimpleBlock = (title, list, isDrink = false) => {
+    const toppingRows = buildToppingLevelRows(order);
+    const pushSimpleBlock = (title, list, isDrink = false, footerRows = []) => {
       if (!list.length) return;
       const lines = list.map(s => {
         let tempTxt = "";
@@ -1909,17 +1899,15 @@
         }
         return `• ${formatQtyPrefix(s.qty, s.name)} = ${rupiah(s.subtotal)}${tempTxt}${s.note ? `\n   Catatan: ${s.note}` : ""}`;
       }).join("\n");
-      blocks.push(`[${title}]\n${lines}`);
+      const footerTxt = footerRows.length
+        ? `\n${footerRows.map(r => `   ${r.label}${r.priceTxt ? ` (+${r.priceTxt})` : ""}`).join("\n")}`
+        : "";
+      blocks.push(`[${title}]\n${lines}${footerTxt}`);
     };
 
-    pushSimpleBlock("PORSI TERPISAH", separateToppings, false);
+    pushSimpleBlock("PORSI TERPISAH", separateToppings, false, toppingRows);
     pushSimpleBlock("MINUMAN", minuman, true);
     pushSimpleBlock("LAINNYA", lain, false);
-
-    const toppingRows = buildToppingLevelRows(order);
-    const toppingBlock = toppingRows.length
-      ? `${sep}\n*LEVEL PEDAS*\n${toppingRows.map(r => `• ${r.label}${r.priceTxt ? ` (+${r.priceTxt})` : ""}`).join("\n")}\n`
-      : "";
 
     const metaLines = [
       `No. Struk: ${order.orderCode}`,
@@ -1935,7 +1923,6 @@
       metaLines,
       sep,
       blocks.join("\n\n"),
-      toppingBlock ? toppingBlock.trimEnd() : "",
       sep,
       `*TOTAL: ${rupiah(order.total)}*`,
       `Pembayaran: ${order.payment}`
