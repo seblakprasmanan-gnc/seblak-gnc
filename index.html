@@ -49,7 +49,7 @@
     .level-subcard.field-error-flash,
     .item-level-box.field-error-flash,
     .item-temp-box.field-error-flash,
-    .topping-target-row.field-error-flash,
+    .topping-split-box.field-error-flash,
     .form-group.field-error-flash input,
     .form-group.field-error-flash textarea,
     .form-group.field-error-flash select {
@@ -110,17 +110,31 @@
     .item-note-input:focus { outline: none; border-color: var(--primary); background: #fff; }
     .item-note-input::placeholder, #cust-note::placeholder { font-style: italic; color: var(--muted); }
 
-    .topping-target-row {
-      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-      margin-top: 7px; padding: 6px 8px; border-radius: 8px;
+    .topping-split-box {
+      margin-top: 8px; padding: 8px 10px; border-radius: 8px;
       border: 1px solid #fecaca; background: #fff5f5;
-      font-size: 0.76rem; color: var(--primary-dark); font-weight: 700;
     }
-    .topping-target-select {
-      padding: 5px 8px; border-radius: 7px; border: 1px solid var(--border);
-      background: #fff; color: var(--text); font-size: 0.76rem; font-weight: 700;
+    .topping-split-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 0.76rem; color: var(--primary-dark); font-weight: 700; margin-bottom: 6px;
     }
-    .topping-target-select:focus { outline: none; border-color: var(--primary); }
+    .topping-split-status { font-size: 0.72rem; font-weight: 700; }
+    .topping-split-status.ok { color: #15803d; }
+    .topping-split-status.warn { color: var(--primary-dark); }
+    .topping-split-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 4px 0; border-top: 1px dashed #fecaca; font-size: 0.78rem; color: var(--text);
+    }
+    .topping-split-row:first-of-type { border-top: none; }
+    .topping-split-label { font-weight: 600; min-width: 0; }
+    .topping-split-qty { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .mini-qty-btn {
+      width: 24px; height: 24px; border-radius: 6px; border: 1px solid var(--primary);
+      background: #fff; color: var(--primary); font-size: 0.95rem; font-weight: 700;
+      line-height: 1; cursor: pointer;
+    }
+    .mini-qty-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .mini-qty-val { min-width: 16px; text-align: center; font-weight: 700; font-size: 0.8rem; }
 
     .item-level-box {
       margin-top: 8px; padding: 8px 10px; border-radius: 8px;
@@ -537,7 +551,7 @@
     { value: "Dingin", label: "Dingin", cls: "cold" }
   ];
 
-  let items = [], cart = {}, itemNotes = {}, itemLevels = {}, itemSlotLevels = {}, itemTemps = {}, itemSlotTemps = {}, toppingTargets = {}, pendingOrder = null;
+  let items = [], cart = {}, itemNotes = {}, itemLevels = {}, itemSlotLevels = {}, itemTemps = {}, itemSlotTemps = {}, toppingAllocations = {}, pendingOrder = null;
   const categoryCollapsed = { paket: false, topping: false, minuman: false };
   const CATEGORY_META = {
     paket: { label: "Paket / Menu Utama", match: cat => cat.includes("paket") },
@@ -697,11 +711,66 @@
     return arr.map((t, idx) => `Gelas #${idx + 1}: ${t || "-"}`).join(", ");
   }
 
+  function getActivePaketSlots() {
+    const slots = [];
+    for (const it of items) {
+      if (it.soldOut || !it.category.includes("paket")) continue;
+      const qty = cart[it.id] || 0;
+      if (qty <= 0) continue;
+      if (qty === 1) {
+        slots.push({ key: `${it.id}#1`, index: 0, itemId: it.id, label: formatQtyPrefix(1, it.name) });
+      } else {
+        for (let i = 1; i <= qty; i++) {
+          slots.push({ key: `${it.id}#${i}`, index: i - 1, itemId: it.id, label: `1x ${it.name} #${i}` });
+        }
+      }
+    }
+    return slots;
+  }
+
+  function getToppingAllocationMap(toppingId, qty, slots, allocSource = toppingAllocations) {
+    const raw = (allocSource && typeof allocSource[toppingId] === "object" && allocSource[toppingId]) ? allocSource[toppingId] : {};
+    const validKeys = new Set(slots.map(s => s.key));
+    const map = {};
+    for (const k of validKeys) map[k] = Math.max(0, Number(raw[k] || 0));
+    map.separate = Math.max(0, Number(raw.separate || 0));
+
+    const sum = Object.values(map).reduce((a, b) => a + b, 0);
+    if (sum > qty && qty > 0) {
+      let excess = sum - qty;
+      const keysOrder = ["separate", ...slots.map(s => s.key).reverse()];
+      for (const k of keysOrder) {
+        if (excess <= 0) break;
+        const take = Math.min(map[k] || 0, excess);
+        map[k] -= take;
+        excess -= take;
+      }
+    }
+    return map;
+  }
+
+  function changeToppingAllocation(toppingId, key, delta) {
+    const qty = cart[toppingId] || 0;
+    if (qty <= 0) return;
+    const slots = getActivePaketSlots();
+    const map = getToppingAllocationMap(toppingId, qty, slots);
+    const currentSum = Object.values(map).reduce((a, b) => a + b, 0);
+    const curVal = map[key] || 0;
+    if (delta > 0) {
+      if (currentSum >= qty) return;
+      map[key] = curVal + 1;
+    } else if (delta < 0) {
+      map[key] = Math.max(0, curVal - 1);
+    }
+    toppingAllocations[toppingId] = map;
+    renderAll();
+  }
+
   async function loadFromSheet(silent = false) {
     if (!silent) updateSoldOutBadge("...", true);
     try {
       const nextItems = rowsToItems(await fetchMenuRows());
-      const nextCart = {}, nextNotes = {}, nextLevels = {}, nextSlotLevels = {}, nextTemps = {}, nextSlotTemps = {}, nextTargets = {}, newlySoldOut = [];
+      const nextCart = {}, nextNotes = {}, nextLevels = {}, nextSlotLevels = {}, nextTemps = {}, nextSlotTemps = {}, nextAlloc = {}, newlySoldOut = [];
       for (const oldItem of items) {
         const oldQty = cart[oldItem.id] || 0;
         const oldNote = itemNotes[oldItem.id] || "";
@@ -709,7 +778,7 @@
         const oldSlots = Array.isArray(itemSlotLevels[oldItem.id]) ? itemSlotLevels[oldItem.id].slice() : [];
         const oldTemp = itemTemps[oldItem.id] || "";
         const oldTempSlots = Array.isArray(itemSlotTemps[oldItem.id]) ? itemSlotTemps[oldItem.id].slice() : [];
-        const oldTarget = toppingTargets[oldItem.id] || "";
+        const oldAlloc = toppingAllocations[oldItem.id];
         const match = nextItems.find(n => n.id === oldItem.id || normalizeName(n.name) === normalizeName(oldItem.name));
         if (match) {
           if (oldNote) nextNotes[match.id] = oldNote;
@@ -717,12 +786,12 @@
           if (oldSlots.length) nextSlotLevels[match.id] = oldSlots;
           if (oldTemp) nextTemps[match.id] = oldTemp;
           if (oldTempSlots.length) nextSlotTemps[match.id] = oldTempSlots;
-          if (oldTarget) nextTargets[match.id] = oldTarget;
+          if (oldAlloc && typeof oldAlloc === "object") nextAlloc[match.id] = { ...oldAlloc };
           if (oldQty > 0) (match.soldOut ? newlySoldOut : (nextCart[match.id] = oldQty));
         } else if (oldQty > 0) newlySoldOut.push(oldItem.name);
       }
       items = nextItems; cart = nextCart; itemNotes = nextNotes; itemLevels = nextLevels; itemSlotLevels = nextSlotLevels;
-      itemTemps = nextTemps; itemSlotTemps = nextSlotTemps; toppingTargets = nextTargets;
+      itemTemps = nextTemps; itemSlotTemps = nextSlotTemps; toppingAllocations = nextAlloc;
       const soldCount = items.filter(it => it.soldOut).length;
       if (soldCount > 0) {
         updateSoldOutBadge(`${soldCount} Habis`, true);
@@ -741,33 +810,6 @@
       }
       return { ok: false, newlySoldOut: [] };
     }
-  }
-
-  function getActivePaketSlots() {
-    const slots = [];
-    for (const it of items) {
-      if (it.soldOut || !it.category.includes("paket")) continue;
-      const qty = cart[it.id] || 0;
-      if (qty <= 0) continue;
-      if (qty === 1) {
-        slots.push({ key: `${it.id}#1`, index: 0, itemId: it.id, label: formatQtyPrefix(1, it.name) });
-      } else {
-        for (let i = 1; i <= qty; i++) {
-          slots.push({ key: `${it.id}#${i}`, index: i - 1, itemId: it.id, label: `1x ${it.name} #${i}` });
-        }
-      }
-    }
-    return slots;
-  }
-
-  function resolveToppingTarget(toppingId, slots, targetMap = toppingTargets) {
-    if (!slots || !slots.length) return { mode: "none", slot: null };
-    if (slots.length === 1) return { mode: "slot", slot: slots[0] };
-    const saved = targetMap[toppingId] || "";
-    if (saved === "shared") return { mode: "shared", slot: null };
-    const found = slots.find(s => s.key === saved);
-    if (found) return { mode: "slot", slot: found };
-    return { mode: "unset", slot: null };
   }
 
   function buildPaketLevelLines(pkg) {
@@ -791,16 +833,16 @@
 
   function renderAll() {
     renderGroup(items.filter(x => x.category.includes("paket")), "paket-list", { showNote: true, showLevel: true });
-    renderGroup(items.filter(x => x.category.includes("topping")), "topping-list", { showNote: false, showLevel: false, showTarget: true });
+    renderGroup(items.filter(x => x.category.includes("topping")), "topping-list", { showNote: false, showLevel: false, showSplit: true });
     renderGroup(items.filter(x => x.category.includes("minuman")), "minuman-list", { showNote: false, showLevel: false, showTemp: true });
     calcTotal();
   }
 
   function renderGroup(list, targetId, opts = {}) {
-    const { showNote = false, showLevel = false, showTarget = false, showTemp = false } = opts;
+    const { showNote = false, showLevel = false, showSplit = false, showTemp = false } = opts;
     const el = document.getElementById(targetId);
     if (!list.length) { el.innerHTML = '<div class="loading-text">Belum ada item di kategori ini.</div>'; return; }
-    const paketSlots = showTarget ? getActivePaketSlots() : [];
+    const paketSlots = showSplit ? getActivePaketSlots() : [];
     el.innerHTML = list.map(item => {
       const qty = item.soldOut ? 0 : (cart[item.id] || 0);
       const photoHtml = item.photo ? `<img class="item-thumb" src="${escapeHtml(item.photo)}" alt="${escapeHtml(item.name)}" loading="lazy" onerror="this.style.display='none'" />` : "";
@@ -842,15 +884,31 @@
           )
         : "";
 
-      const savedTarget = toppingTargets[item.id] || "";
-      const targetHtml = (showTarget && qty > 0 && !item.soldOut && paketSlots.length >= 2)
-        ? `<div class="topping-target-row" data-topping-target-id="${escapeHtml(item.id)}"><span>Untuk *:</span><select class="topping-target-select" onchange="toppingTargets['${escapeHtml(item.id)}']=this.value">` +
-          `<option value="" ${!savedTarget ? "selected" : ""} disabled>-- Pilih paket --</option>` +
-          paketSlots.map(s => `<option value="${escapeHtml(s.key)}" ${savedTarget === s.key ? "selected" : ""}>${escapeHtml(s.label)}</option>`).join("") +
-          `<option value="shared" ${savedTarget === "shared" ? "selected" : ""}>Umum / Campur</option>` +
-          `</select></div>`
-        : "";
-      return `<div class="item-row ${item.soldOut ? "sold-out" : ""}"><div class="item-left">${photoHtml}<div class="item-info"><div class="item-name">${escapeHtml(item.name)} ${item.soldOut ? '<span class="badge-sold">HABIS</span>' : ""}</div>${item.desc ? `<div class="item-desc">${escapeHtml(item.desc)}</div>` : ""}<div class="item-price">${rupiah(item.price)}</div>${targetHtml}${noteHtml}${levelHtml}${tempHtml}</div></div><div class="qty-box"><button type="button" class="qty-btn" ${item.soldOut ? "disabled" : ""} onclick="changeQty('${escapeHtml(item.id)}',-1)">-</button><span class="qty-val">${qty}</span><button type="button" class="qty-btn" ${item.soldOut ? "disabled" : ""} onclick="changeQty('${escapeHtml(item.id)}',1)">+</button></div></div>`;
+      let splitHtml = "";
+      if (showSplit && qty > 0 && !item.soldOut && paketSlots.length >= 2) {
+        const alloc = getToppingAllocationMap(item.id, qty, paketSlots);
+        const allocatedSum = Object.values(alloc).reduce((a, b) => a + b, 0);
+        const remaining = qty - allocatedSum;
+        const statusCls = remaining === 0 ? "ok" : "warn";
+        const statusTxt = remaining === 0 ? "Terbagi semua" : `Sisa ${remaining}x belum dibagi`;
+        const slotRows = paketSlots.map(s => {
+          const val = alloc[s.key] || 0;
+          return `<div class="topping-split-row"><span class="topping-split-label">${escapeHtml(s.label)}</span><div class="topping-split-qty">` +
+            `<button type="button" class="mini-qty-btn" ${val <= 0 ? "disabled" : ""} onclick="changeToppingAllocation('${escapeHtml(item.id)}','${escapeHtml(s.key)}',-1)">-</button>` +
+            `<span class="mini-qty-val">${val}</span>` +
+            `<button type="button" class="mini-qty-btn" ${remaining <= 0 ? "disabled" : ""} onclick="changeToppingAllocation('${escapeHtml(item.id)}','${escapeHtml(s.key)}',1)">+</button>` +
+            `</div></div>`;
+        }).join("");
+        const sepVal = alloc.separate || 0;
+        const sepRow = `<div class="topping-split-row"><span class="topping-split-label">Dipisah / Wadah Sendiri</span><div class="topping-split-qty">` +
+          `<button type="button" class="mini-qty-btn" ${sepVal <= 0 ? "disabled" : ""} onclick="changeToppingAllocation('${escapeHtml(item.id)}','separate',-1)">-</button>` +
+          `<span class="mini-qty-val">${sepVal}</span>` +
+          `<button type="button" class="mini-qty-btn" ${remaining <= 0 ? "disabled" : ""} onclick="changeToppingAllocation('${escapeHtml(item.id)}','separate',1)">+</button>` +
+          `</div></div>`;
+        splitHtml = `<div class="topping-split-box" data-topping-split-id="${escapeHtml(item.id)}"><div class="topping-split-head"><span>Bagi per porsi / paket (${qty}x)</span><span class="topping-split-status ${statusCls}">${statusTxt}</span></div>${slotRows}${sepRow}</div>`;
+      }
+
+      return `<div class="item-row ${item.soldOut ? "sold-out" : ""}"><div class="item-left">${photoHtml}<div class="item-info"><div class="item-name">${escapeHtml(item.name)} ${item.soldOut ? '<span class="badge-sold">HABIS</span>' : ""}</div>${item.desc ? `<div class="item-desc">${escapeHtml(item.desc)}</div>` : ""}<div class="item-price">${rupiah(item.price)}</div>${splitHtml}${noteHtml}${levelHtml}${tempHtml}</div></div><div class="qty-box"><button type="button" class="qty-btn" ${item.soldOut ? "disabled" : ""} onclick="changeQty('${escapeHtml(item.id)}',-1)">-</button><span class="qty-val">${qty}</span><button type="button" class="qty-btn" ${item.soldOut ? "disabled" : ""} onclick="changeQty('${escapeHtml(item.id)}',1)">+</button></div></div>`;
     }).join("");
   }
 
@@ -863,7 +921,7 @@
       delete itemSlotLevels[id];
       delete itemTemps[id];
       delete itemSlotTemps[id];
-      delete toppingTargets[id];
+      delete toppingAllocations[id];
     } else {
       const existing = getSlotLevels(id, Math.max(prevQty, nextQty));
       const seed = existing[existing.length - 1] || itemLevels[id] || "";
@@ -878,6 +936,22 @@
       while (nextTempSlots.length < nextQty) nextTempSlots.push(seedTemp);
       itemSlotTemps[id] = nextTempSlots;
       itemTemps[id] = nextTempSlots[0] || "";
+
+      const itemObj = items.find(x => x.id === id);
+      if (itemObj && itemObj.category.includes("topping")) {
+        const slots = getActivePaketSlots();
+        if (slots.length === 1) {
+          toppingAllocations[id] = { [slots[0].key]: nextQty, separate: 0 };
+        } else if (slots.length >= 2) {
+          const cur = getToppingAllocationMap(id, prevQty, slots);
+          const curSum = Object.values(cur).reduce((a, b) => a + b, 0);
+          if (delta > 0 && curSum === prevQty) {
+            const firstKey = slots[0].key;
+            cur[firstKey] = (cur[firstKey] || 0) + delta;
+          }
+          toppingAllocations[id] = getToppingAllocationMap(id, nextQty, slots, { [id]: cur });
+        }
+      }
     }
     renderAll();
   }
@@ -1024,7 +1098,7 @@
   function partitionOrderItems(order) {
     const selected = order.selected || [];
     const slots = order.paketSlots || [];
-    const targets = order.toppingTargets || {};
+    const allocSource = order.toppingAllocations || {};
     const paket = selected.filter(s => s.category.includes("paket"));
     const minuman = selected.filter(s => s.category.includes("minuman"));
     const toppings = selected.filter(s => s.category.includes("topping"));
@@ -1033,23 +1107,41 @@
 
     const attachedByItemId = new Map();
     const attachedBySlotKey = new Map();
-    const sharedToppings = [];
-    for (const t of toppings) {
-      const res = resolveToppingTarget(t.id, slots, targets);
-      if (res.mode === "slot" && res.slot) {
-        const slotArr = attachedBySlotKey.get(res.slot.key) || [];
-        slotArr.push({ ...t, itemId: res.slot.itemId, slotKey: res.slot.key, targetLabel: res.slot.label });
-        attachedBySlotKey.set(res.slot.key, slotArr);
+    const separateToppings = [];
 
-        const itemArr = attachedByItemId.get(res.slot.itemId) || [];
-        itemArr.push({ ...t, itemId: res.slot.itemId, slotKey: res.slot.key, targetLabel: res.slot.label });
-        attachedByItemId.set(res.slot.itemId, itemArr);
-      } else {
-        sharedToppings.push({ ...t, targetLabel: slots.length >= 2 ? "Umum / Campur" : "" });
+    for (const t of toppings) {
+      const unitPrice = t.qty > 0 ? Math.round(t.subtotal / t.qty) : 0;
+      if (!slots.length) {
+        separateToppings.push({ ...t, unitPrice });
+        continue;
+      }
+      if (slots.length === 1) {
+        const s0 = slots[0];
+        const entry = { ...t, itemId: s0.itemId, slotKey: s0.key, unitPrice };
+        attachedBySlotKey.set(s0.key, [...(attachedBySlotKey.get(s0.key) || []), entry]);
+        attachedByItemId.set(s0.itemId, [...(attachedByItemId.get(s0.itemId) || []), entry]);
+        continue;
+      }
+      const alloc = getToppingAllocationMap(t.id, t.qty, slots, allocSource);
+      const sum = Object.values(alloc).reduce((a, b) => a + b, 0);
+      if (sum === 0) {
+        separateToppings.push({ ...t, unitPrice });
+        continue;
+      }
+      for (const s of slots) {
+        const q = alloc[s.key] || 0;
+        if (q <= 0) continue;
+        const entry = { ...t, qty: q, subtotal: q * unitPrice, unitPrice, itemId: s.itemId, slotKey: s.key };
+        attachedBySlotKey.set(s.key, [...(attachedBySlotKey.get(s.key) || []), entry]);
+        attachedByItemId.set(s.itemId, [...(attachedByItemId.get(s.itemId) || []), entry]);
+      }
+      const sepQ = alloc.separate || 0;
+      if (sepQ > 0) {
+        separateToppings.push({ ...t, qty: sepQ, subtotal: sepQ * unitPrice, unitPrice });
       }
     }
 
-    return { paket, attachedByItemId, attachedBySlotKey, sharedToppings, minuman, lain };
+    return { paket, attachedByItemId, attachedBySlotKey, separateToppings, minuman, lain };
   }
 
   function buildToppingLevelRows(order) {
@@ -1124,7 +1216,7 @@
 
     const selected = order.selected || [];
     const totalQty = selected.reduce((acc, it) => acc + Number(it.qty || 0), 0);
-    const { paket, attachedByItemId, attachedBySlotKey, sharedToppings, minuman, lain } = partitionOrderItems(order);
+    const { paket, attachedByItemId, attachedBySlotKey, separateToppings, minuman, lain } = partitionOrderItems(order);
     const paketMap = new Map((order.paketEntries || []).map(p => [p.itemId, p]));
 
     const buildRowsForItems = (list, isPaket, isMinuman = false) => list.map(it => {
@@ -1200,7 +1292,7 @@
 
     const groupBlocks = [
       paket.length ? { title: "MENU UTAMA", rows: buildRowsForItems(paket, true, false) } : null,
-      sharedToppings.length ? { title: "TOPPING PRASMANAN", rows: buildRowsForItems(sharedToppings, false, false) } : null,
+      separateToppings.length ? { title: "TOPPING TERPISAH", rows: buildRowsForItems(separateToppings, false, false) } : null,
       minuman.length ? { title: "MINUMAN", rows: buildRowsForItems(minuman, false, true) } : null,
       lain.length ? { title: "LAINNYA", rows: buildRowsForItems(lain, false, false) } : null
     ].filter(Boolean);
@@ -1442,7 +1534,7 @@
       categoryCollapsed[categoryKey] = false;
       updateAllCategoryToggles();
     }
-    const flashEl = targetEl?.closest?.(".topping-target-row, .item-level-box, .item-temp-box, .level-subcard, .form-group, .card") || targetEl;
+    const flashEl = targetEl?.closest?.(".topping-split-box, .item-level-box, .item-temp-box, .level-subcard, .form-group, .card") || targetEl;
     if (flashEl) {
       flashEl.classList.remove("field-error-flash");
       void flashEl.offsetWidth;
@@ -1490,10 +1582,12 @@
     if (paketSlots.length >= 2) {
       for (const it of items) {
         if (it.soldOut || !it.category.includes("topping") || !(cart[it.id] > 0)) continue;
-        const target = toppingTargets[it.id] || "";
-        if (!target || target === "auto") {
-          const row = document.querySelector(`[data-topping-target-id="${CSS.escape(it.id)}"]`);
-          focusMissingField(row?.querySelector("select") || row || document.getElementById("topping-list"), `Pilih tujuan paket/porsi untuk topping ${it.name}.`, "topping");
+        const qty = cart[it.id];
+        const alloc = getToppingAllocationMap(it.id, qty, paketSlots);
+        const sum = Object.values(alloc).reduce((a, b) => a + b, 0);
+        if (sum !== qty) {
+          const box = document.querySelector(`[data-topping-split-id="${CSS.escape(it.id)}"]`);
+          focusMissingField(box || document.getElementById("topping-list"), `Bagi semua ${qty}x ${it.name} ke paket/porsi atau Dipisah / Wadah Sendiri.`, "topping");
           return null;
         }
       }
@@ -1552,11 +1646,15 @@
       ...calc.paketEntries.map(p => `${formatQtyPrefix(p.qty, p.name)}: ${p.levelSummary}${p.fee > 0 ? ` (${rupiah(p.fee)})` : ""}`),
       ...buildToppingLevelRows(calc).map(r => r.priceTxt ? `${r.label} (${r.priceTxt})` : r.label)
     ];
+    const clonedAlloc = {};
+    for (const [k, v] of Object.entries(toppingAllocations)) {
+      if (v && typeof v === "object") clonedAlloc[k] = { ...v };
+    }
     return {
       orderCode: pendingOrder?.orderCode || buildOrderCode(),
       name, delivery, address, levelSummary: parts.join(" | "),
       note: document.getElementById("cust-note").value.trim(), payment, selected,
-      paketSlots, toppingTargets: { ...toppingTargets }, ...calc
+      paketSlots, toppingAllocations: clonedAlloc, ...calc
     };
   }
 
@@ -1596,7 +1694,7 @@
       (order.note ? `<div><strong>Catatan:</strong> ${escapeHtml(order.note)}</div>` : "");
 
     const paketMap = new Map((order.paketEntries || []).map(p => [p.itemId, p]));
-    const { paket, attachedByItemId, attachedBySlotKey, sharedToppings, minuman, lain } = partitionOrderItems(order);
+    const { paket, attachedByItemId, attachedBySlotKey, separateToppings, minuman, lain } = partitionOrderItems(order);
     const sections = [];
 
     if (paket.length) {
@@ -1661,7 +1759,7 @@
       sections.push(`<div class="preview-group"><div class="preview-group-title">${escapeHtml(title)}</div>${rowsHtml}</div>`);
     };
 
-    renderSimpleGroup("Topping Prasmanan", sharedToppings, false);
+    renderSimpleGroup("Topping Terpisah", separateToppings, false);
     renderSimpleGroup("Minuman", minuman, true);
     renderSimpleGroup("Lainnya", lain, false);
 
@@ -1680,7 +1778,7 @@
   function closePreview() { document.getElementById("preview-modal").classList.remove("open"); }
 
   function resetOrderForNextCustomer() {
-    cart = {}; itemNotes = {}; itemLevels = {}; itemSlotLevels = {}; itemTemps = {}; itemSlotTemps = {}; toppingTargets = {}; pendingOrder = null;
+    cart = {}; itemNotes = {}; itemLevels = {}; itemSlotLevels = {}; itemTemps = {}; itemSlotTemps = {}; toppingAllocations = {}; pendingOrder = null;
     categoryCollapsed.paket = false;
     categoryCollapsed.topping = false;
     categoryCollapsed.minuman = false;
@@ -1698,7 +1796,7 @@
     if (!order) return;
     const sep = "────────────────────";
     const paketMap = new Map((order.paketEntries || []).map(p => [p.itemId, p]));
-    const { paket, attachedByItemId, attachedBySlotKey, sharedToppings, minuman, lain } = partitionOrderItems(order);
+    const { paket, attachedByItemId, attachedBySlotKey, separateToppings, minuman, lain } = partitionOrderItems(order);
     const blocks = [];
 
     if (paket.length) {
@@ -1747,7 +1845,7 @@
       blocks.push(`[${title}]\n${lines}`);
     };
 
-    pushSimpleBlock("TOPPING PRASMANAN", sharedToppings, false);
+    pushSimpleBlock("TOPPING TERPISAH", separateToppings, false);
     pushSimpleBlock("MINUMAN", minuman, true);
     pushSimpleBlock("LAINNYA", lain, false);
 
