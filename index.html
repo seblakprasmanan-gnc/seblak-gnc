@@ -890,7 +890,7 @@
         const allocatedSum = Object.values(alloc).reduce((a, b) => a + b, 0);
         const remaining = qty - allocatedSum;
         const statusCls = remaining === 0 ? "ok" : "warn";
-        const statusTxt = remaining === 0 ? "Terbagi semua" : `Sisa ${remaining}x belum dibagi`;
+        const statusTxt = remaining === 0 ? "Terbagi semua" : `Belum dibagi (sisa ${remaining}x)`;
         const slotRows = paketSlots.map(s => {
           const val = alloc[s.key] || 0;
           return `<div class="topping-split-row"><span class="topping-split-label">${escapeHtml(s.label)}</span><div class="topping-split-qty">` +
@@ -944,11 +944,7 @@
           toppingAllocations[id] = { [slots[0].key]: nextQty, separate: 0 };
         } else if (slots.length >= 2) {
           const cur = getToppingAllocationMap(id, prevQty, slots);
-          const curSum = Object.values(cur).reduce((a, b) => a + b, 0);
-          if (delta > 0 && curSum === prevQty) {
-            const firstKey = slots[0].key;
-            cur[firstKey] = (cur[firstKey] || 0) + delta;
-          }
+          // Jangan auto-assign ke menu paling atas; cukup pangkas jika melebihi qty baru
           toppingAllocations[id] = getToppingAllocationMap(id, nextQty, slots, { [id]: cur });
         }
       }
