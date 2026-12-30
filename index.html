@@ -1205,7 +1205,7 @@
   function buildToppingLevelRows(order) {
     if (!order.toppingLevelVal) return [];
     return [{
-      label: `Level Pedas: ${order.toppingLevelVal}`,
+      label: order.toppingLevelVal,
       priceTxt: order.toppingLevelFee > 0 ? rupiah(order.toppingLevelFee) : ""
     }];
   }
