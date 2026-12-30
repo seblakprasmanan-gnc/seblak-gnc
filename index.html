@@ -926,7 +926,7 @@
             `</div></div>`;
         }).join("");
         const sepVal = alloc.separate || 0;
-        const sepRow = `<div class="topping-split-row"><span class="topping-split-label">Dipisah / Wadah Sendiri</span><div class="topping-split-qty">` +
+        const sepRow = `<div class="topping-split-row"><span class="topping-split-label">Dipisah / Porsi Sendiri</span><div class="topping-split-qty">` +
           `<button type="button" class="mini-qty-btn" ${sepVal <= 0 ? "disabled" : ""} onclick="changeToppingAllocation('${escapeHtml(item.id)}','separate',-1)">-</button>` +
           `<span class="mini-qty-val">${sepVal}</span>` +
           `<button type="button" class="mini-qty-btn" ${remaining <= 0 ? "disabled" : ""} onclick="changeToppingAllocation('${escapeHtml(item.id)}','separate',1)">+</button>` +
@@ -1608,7 +1608,7 @@
         const sum = Object.values(alloc).reduce((a, b) => a + b, 0);
         if (sum !== qty) {
           const box = document.querySelector(`[data-topping-split-id="${CSS.escape(it.id)}"]`);
-          focusMissingField(box || document.getElementById("topping-list"), `Bagi semua ${qty}x ${it.name} ke paket/porsi atau Dipisah / Wadah Sendiri.`, "topping");
+          focusMissingField(box || document.getElementById("topping-list"), `Bagi semua ${qty}x ${it.name} ke paket/porsi atau Dipisah / Porsi Sendiri.`, "topping");
           return null;
         }
       }
