@@ -276,6 +276,32 @@
     }
     .modal-title { margin: 0 0 10px; font-size: 1.05rem; font-weight: 800; color: var(--primary-dark); }
     .preview-meta { font-size: 0.86rem; line-height: 1.55; margin-bottom: 12px; }
+    .preview-meta-row {
+      display: grid;
+      grid-template-columns: 116px 1fr;
+      column-gap: 8px;
+      align-items: start;
+      padding: 1px 0;
+    }
+    .preview-meta-label {
+      position: relative;
+      padding-right: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .preview-meta-label::after {
+      content: ":";
+      position: absolute;
+      right: 0;
+      top: 0;
+    }
+    .preview-meta-val {
+      min-width: 0;
+      word-break: break-word;
+    }
+    @media (max-width: 420px) {
+      .preview-meta-row { grid-template-columns: 106px 1fr; }
+    }
     .preview-list {
       border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
       padding: 10px 0; margin-bottom: 12px; font-size: 0.88rem;
@@ -944,7 +970,6 @@
           toppingAllocations[id] = { [slots[0].key]: nextQty, separate: 0 };
         } else if (slots.length >= 2) {
           const cur = getToppingAllocationMap(id, prevQty, slots);
-          // Jangan auto-assign ke menu paling atas; cukup pangkas jika melebihi qty baru
           toppingAllocations[id] = getToppingAllocationMap(id, nextQty, slots, { [id]: cur });
         }
       }
@@ -1681,13 +1706,19 @@
     if (!order) return;
 
     pendingOrder = order;
-    document.getElementById("preview-meta").innerHTML =
-      `<div><strong>No. Struk:</strong> ${escapeHtml(order.orderCode)}</div>` +
-      `<div><strong>Nama:</strong> ${escapeHtml(order.name)}</div>` +
-      `<div><strong>Pengambilan:</strong> ${escapeHtml(order.delivery)}</div>` +
-      (order.delivery.includes("Delivery") ? `<div><strong>Alamat:</strong> ${escapeHtml(order.address)}</div>` : "") +
-      `<div><strong>Pembayaran:</strong> ${escapeHtml(order.payment)}</div>` +
-      (order.note ? `<div><strong>Catatan:</strong> ${escapeHtml(order.note)}</div>` : "");
+    const metaEntries = [
+      ["No. Struk", order.orderCode],
+      ["Nama", order.name],
+      ["Pengambilan", order.delivery],
+      ...(order.delivery.includes("Delivery") ? [["Alamat", order.address]] : []),
+      ["Pembayaran", order.payment],
+      ...(order.note ? [["Catatan", order.note]] : [])
+    ];
+    document.getElementById("preview-meta").innerHTML = metaEntries
+      .map(([label, val]) =>
+        `<div class="preview-meta-row"><span class="preview-meta-label">${escapeHtml(label)}</span><span class="preview-meta-val">${escapeHtml(val)}</span></div>`
+      )
+      .join("");
 
     const paketMap = new Map((order.paketEntries || []).map(p => [p.itemId, p]));
     const { paket, attachedByItemId, attachedBySlotKey, separateToppings, minuman, lain } = partitionOrderItems(order);
