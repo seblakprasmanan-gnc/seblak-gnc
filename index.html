@@ -1998,7 +1998,7 @@
     const fb = document.getElementById("thankyou-wa-fallback");
     fb.href = waUrl; fb.classList.add("visible");
     document.getElementById("thankyou-summary").innerHTML = `<div><strong>No. Struk:</strong> ${escapeHtml(order.orderCode)}</div><div><strong>Total:</strong> ${rupiah(order.total)}</div>`;
-    document.getElementById("thankyou-desc").textContent = (!waWin || waWin.closed) ? "Pop-up WhatsApp diblokir. Ketuk tombol Buka WhatsApp Lagi." : "WhatsApp sudah dibuka dan struk PNG terunduh.";
+    document.getElementById("thankyou-desc").textContent = (!waWin || waWin.closed) ? "Pop-up WhatsApp diblokir. Ketuk tombol Buka WhatsApp Lagi." : "WhatsApp sudah dibuka dan struk terunduh.";
     document.getElementById("thankyou-modal").classList.add("open");
   }
 
