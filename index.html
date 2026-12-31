@@ -1109,9 +1109,11 @@
     const delivery = document.getElementById("delivery-type").value;
     const minEl = document.getElementById("topping-min-info");
     if (minEl) {
-      if (separateToppingTotal > 0 && delivery) {
+      if (toppingTotal > 0) {
         const minReq = getToppingOnlyMin(delivery, hasPaket);
-        const areaSuffix = hasPaket ? " (semua area karena ada Menu Utama)" : "";
+        const areaSuffix = hasPaket
+          ? " (semua area karena ada Menu Utama)"
+          : (!delivery ? " (pilih Pengambilan untuk cek Luar GNC)" : "");
         const isMet = separateToppingTotal >= minReq;
         minEl.style.display = "block";
         minEl.classList.toggle("is-ok", isMet);
