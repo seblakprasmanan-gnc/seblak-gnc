@@ -426,7 +426,7 @@
 
       <div class="topping-note-wrap" id="topping-note-wrap">
         <label class="topping-note-label" id="topping-note-label" for="topping-note">Catatan Topping Prasmanan (Opsional)</label>
-        <input type="text" class="item-note-input" id="topping-note" placeholder="Contoh: kuah agak banyak, tanpa daun bawang..." oninput="toppingNote = this.value" />
+        <input type="text" class="item-note-input" id="topping-note" placeholder="Tinggalkan catatan..." oninput="toppingNote = this.value" />
       </div>
 
       <div class="level-subcard disabled-card" id="level-card">
@@ -479,7 +479,7 @@
     </div>
     <div class="form-group">
       <label>Catatan Tambahan (Opsional)</label>
-      <input type="text" id="cust-note" placeholder="Catatan..." />
+      <input type="text" id="cust-note" placeholder="Tinggalkan catatan..." />
     </div>
   </div>
 
@@ -910,7 +910,7 @@
       const qty = item.soldOut ? 0 : (cart[item.id] || 0);
       const photoHtml = item.photo ? `<img class="item-thumb" src="${escapeHtml(item.photo)}" alt="${escapeHtml(item.name)}" loading="lazy" onerror="this.style.display='none'" />` : "";
       const noteHtml = (showNote && qty > 0 && !item.soldOut)
-        ? `<input type="text" class="item-note-input" placeholder="Catatan..." value="${escapeHtml(itemNotes[item.id] || "")}" oninput="itemNotes['${escapeHtml(item.id)}']=this.value" />`
+        ? `<input type="text" class="item-note-input" placeholder="Tinggalkan catatan..." value="${escapeHtml(itemNotes[item.id] || "")}" oninput="itemNotes['${escapeHtml(item.id)}']=this.value" />`
         : "";
       const slotLevels = getSlotLevels(item.id, qty);
       const allSameLevel = qty > 0 && slotLevels.every(lv => lv && lv === slotLevels[0]);
